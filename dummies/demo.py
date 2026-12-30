@@ -54,8 +54,8 @@ MODULES = {
         "Speed Brake Switch - EXTEND", "Dispense Switch - Forward(CHAFF)/Center(OFF)", "Dispense Switch - Aft(FLARE)/Center(OFF)",
         "Cage/Uncage Button", "Select Sparrow", "Select Sidewinder")),
     "F-16C": ("F-16C_50", CORE + THRUST + "{action = iCommandWheelBrake, name = _('Wheel Brake')},\n", keys(
-        "WPN REL Button - Depress (weapon release)", "TMS Switch - Up", "TMS Switch - Down", "DMS Switch - Up", "CMS Switch - Fwd")),
-    "AV8BNA": ("AV8BNA", CORE + THRUST + "{action = device_commands.Button_30, cockpit_device_id = devices.ENGINE, name = _('Nozzle Control Lever')},\n",
+        "Weapon Release Button", "Target Management Switch - Up", "Target Management Switch - Down", "Display Management Switch - Up", "Countermeasures Management Switch - Fwd")),
+    "AV8BNA": ("AV8BNA", CORE + THRUST + "{action = iCommandPlaneCollective, name = _('Nozzle Angle')},\n",
                keys("Weapon Release", "Sensor Select Switch Forward")),
     "Uh-1H": ("UH-1H", CORE + COLL + "{action = device_commands.Button_26, cockpit_device_id = devices.ENGINE, name = _('Throttle')},\n", keys(
         "Force trim button", "Governor RPM increase", "Landing light on")),
@@ -70,9 +70,10 @@ def put(path, text):
     path.write_text(text, "utf8")
 
 
-def add_module(install, folder, unit, axes, keycmds):
-    m = Path(install) / "Mods/aircraft" / folder
-    put(m / "entry.lua", f"declare_plugin(\"{unit}\", {{\nInputProfiles = {{ [\"{unit}\"] = current_mod_path .. '/Input/{unit}/', }},\n}})\n")
+def add_module(root, folder, unit, axes, keycmds, update_id=""):
+    """root: the DCS folder, or Saved Games\\DCS for a mod."""
+    m = Path(root) / "Mods/aircraft" / folder
+    put(m / "entry.lua", f"declare_plugin(\"{unit}\", {{\nupdate_id = \"{update_id or folder}\",\nInputProfiles = {{ [\"{unit}\"] = current_mod_path .. '/Input/{unit}/', }},\n}})\n")
     put(m / "Cockpit/Scripts/devices.lua", DEVICES)
     put(m / "Cockpit/Scripts/command_defs.lua", COMMANDS)
     put(m / "Input" / unit / "joystick/default.lua",
@@ -91,6 +92,9 @@ def build(root):
     put(install / "Config/Input/Aircrafts/common_joystick_binding.lua", COMMON)
     for folder, (unit, axes, k) in MODULES.items():
         add_module(install, folder, unit, axes, k)
+    add_module(saved, "A-4E-C", "A-4E-C", CORE + THRUST.replace("Thrust'", "Throttle'"), keys(
+        "Bomb Release Button", "Gun-Rocket Trigger", "Master Armament Switch - ON", "Speedbrake Switch - OPEN"))
+    put(install / "autoupdate.cfg", '{"modules": ["WORLD", "FA-18C", "F-16C", "AV8BNA", "UH-1H", "AH-64D"]}')
     o = {}
     for s in SETTINGS:
         d = o

@@ -3,13 +3,15 @@ import json
 import re
 from pathlib import Path
 
+from . import aircraft
 from .lua import Lua, LuaError, Table, load_data, to_py, tostr
 
 ICOMMANDS = json.loads((Path(__file__).parent / "data" / "icommands.json").read_text("utf8"))
 
 # The numbers come from DCS's own command list; they are the same in every aircraft.
 ROLE_ACTIONS = {2001: "pitch", 2002: "roll", 2003: "rudder", 2004: "thrust", 2005: "thrust_left", 2006: "thrust_right",
-                2087: "collective", 2101: "brake", 2112: "brake_left", 2113: "brake_right"}
+                2087: "collective", 2101: "brake", 2112: "brake_left", 2113: "brake_right",
+                2013: "pitch", 2014: "roll", 2015: "rudder"}
 # Some makers use their own numbers. Then we go by name, and say so in the preview.
 ROLE_NAMES = [
     ("nozzle", r"nozzle.*(axis|lever|rotation|control)|^nozzles?$"),
@@ -17,9 +19,10 @@ ROLE_NAMES = [
     ("thrust_right", r"^(thrust|throttle)s?\W*(lever\W*)?(right|r|2)\b|^right (throttle|thrust)|^(throttle|thrust) \(right\)"),
     ("thrust_left", r"power levers?\W*(left|l|1)\b|left (engine )?power lever"),
     ("thrust_right", r"power levers?\W*(right|r|2)\b|right (engine )?power lever"),
-    ("thrust", r"^(thrust|throttle)( axis| lever| both| \(both\))?$|^flight control throttle"),
-    ("brake_left", r"^(wheel )?brakes? left$|^left (wheel )?brake$"),
-    ("brake_right", r"^(wheel )?brakes? right$|^right (wheel )?brake$"),
+    ("thrust", r"^(thrust|throttle)( axis| - axis| lever| both| \(both\)| \(analog\))?$|^flight control throttle"),
+    ("brake_left", r"^(wheel |gear )?brakes?,? \(?left\)?( \(analog\)| - axis)?$|^left (wheel )?brake$"),
+    ("brake_right", r"^(wheel |gear )?brakes?,? \(?right\)?( \(analog\)| - axis)?$|^right (wheel )?brake$"),
+    ("brake", r"^wheel brakes?( lever| - axis)?$"),
     ("pitch", r"^pitch$"), ("roll", r"^roll$"), ("rudder", r"^rudder$|^yaw$"),
 ]
 
@@ -41,11 +44,12 @@ def strip_comments(s):
 
 
 def find_modules(install, saved):
-    """{profile name: input folder} for every aircraft in the install and in Saved Games mods."""
-    out = {}
-    for root in (Path(install) / "Mods/aircraft" if install else None,
-                 Path(install) / "CoreMods/aircraft" if install else None,
-                 Path(saved) / "Mods/aircraft" if saved else None):
+    """({profile name: input folder}, [names of mods we leave alone])."""
+    out, skipped = {}, set()
+    modules = aircraft.bought(Path(install)) if install else set()
+    for root, from_dcs in ((Path(install) / "Mods/aircraft" if install else None, True),
+                           (Path(install) / "CoreMods/aircraft" if install else None, True),
+                           (Path(saved) / "Mods/aircraft" if saved else None, False)):
         if not root or not root.is_dir():
             continue
         for entry in sorted(root.glob("*/entry.lua")):
@@ -53,13 +57,18 @@ def find_modules(install, saved):
                 s = strip_comments(read(entry))
             except OSError:
                 continue
+            uid = re.search(r"""update_id\s*=\s*["'](.+?)["']""", s)
             for block in re.finditer(r"InputProfiles\s*=\s*\{(.*?)\}", s, re.S):
                 for name, sub in re.findall(r"""\[\s*["'](.+?)["']\s*\]\s*=\s*current_mod_path\s*\.\.\s*["'](.+?)["']""",
                                             block.group(1)):
                     folder = entry.parent / sub.strip("/\\")
-                    if (folder / "joystick").is_dir():
+                    if aircraft.NOT_AIRCRAFT.search(name) or not (folder / "joystick").is_dir():
+                        continue
+                    if not aircraft.supported(name, uid and uid.group(1), from_dcs, modules):
+                        skipped.add(name)
+                    elif name not in out:
                         out[name] = folder
-    return out
+    return out, sorted(skipped - set(out), key=str.lower)
 
 
 def default_assignments(install):
@@ -206,6 +215,10 @@ def find_roles(axis):
     out = {}
     for h, c in axis.items():
         r = ROLE_ACTIONS.get(c["action"])
+        if r == "collective" and re.search("nozzle", c["name"], re.I):
+            r = "nozzle"                          # the Harrier uses DCS's collective for its nozzles
+        if c["action"] in (2013, 2014, 2015) and not c["name"].startswith("Flight Control"):
+            continue
         if r and h.endswith("cdnil") and r not in out:
             out[r] = (h, True)
     for role, rx in ROLE_NAMES:

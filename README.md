@@ -28,6 +28,7 @@ A small Windows tool that sets up graphics and controls for DCS World, and expla
 - With both levers, you choose collective, throttle or both for each aircraft.
 - It removes the double axis bindings that DCS makes when you have several joysticks.
 - A new aircraft can be set up by itself the next time you start the tool.
+- **All official aircraft are supported**, each seat with its own button advice. The only mod it supports is the free [Community A-4E-C](https://github.com/Community-A-4E/community-a4e-c). Other mods are left alone.
 - It advises which buttons to set per aircraft. Press the button on your joystick to set it.
 
 ![Choosing collective, throttle or both per aircraft](docs/controls.jpg)
@@ -85,7 +86,7 @@ python tools/make_catalog.py          rebuild settings and glossary
 python tools/render_examples.py       redraw the example pictures
 ```
 
-`dummies/lua.py` is a small, closed-off Lua interpreter. It reads each aircraft's own control files, so new aircraft work without an update of this tool.
+`dummies/lua.py` is a small, closed-off Lua interpreter. It reads each aircraft's own control files, so new official aircraft work without an update of this tool: DCS's own list of installed modules (`autoupdate.cfg`) shows which ones are official. `dummies/aircraft.py` holds the list of names.
 
 To release: raise `VERSION` in `dummies/app.py`, commit, and push a tag such as `v0.3.0`. GitHub tests, builds and publishes it, and everyone's copy updates itself.
 

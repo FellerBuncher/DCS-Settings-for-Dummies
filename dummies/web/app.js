@@ -210,7 +210,8 @@ function leverQuestion(after) {
 // -- controls
 
 let loads = 0;
-async function loadMods() { const me = ++loads, r = await api('modules'); if (me === loads) mods = r.modules; }
+let skipped = [];
+async function loadMods() { const me = ++loads, r = await api('modules'); if (me === loads) { mods = r.modules; skipped = r.skipped; } }
 const useWords = k => k === 'helicopter' ? {collective: 'Collective', throttle: 'Throttle', both: 'Both'} : {throttle: 'Throttle', collective: 'Collective', both: 'Both'};
 const useHelp = (k, u) => k === 'helicopter' ? {collective: 'Collective lifts. Engine throttle stays in the cockpit.', throttle: 'Your throttle lifts the helicopter.', both: 'Collective lifts, throttle runs the engine if it has an axis for it.'}[u]
   : {throttle: 'Normal throttle.', collective: 'Your collective is the throttle.', both: 'Throttle is the throttle. Collective turns nozzles, if there are any.'}[u];
@@ -223,11 +224,12 @@ function controls() {
   if (!mods.length) return [...out, h('div.card.tip', {}, S.install ? 'No aircraft found.' : 'DCS was not found on this PC. Pick its folder under Setup.')];
   const good = mods.filter(m => !m.error);
   out.push(h('div.row', {style: 'margin-bottom:12px'}, h('button.main', {disabled: !ready, onclick: run(() => applyTo(good.map(m => m.name)))}, 'Set my axes in all aircraft'), !ready && h('span.soft', {}, 'Set your axes first.')));
-  out.push(mods.map(m => h('div.card', {}, h('div.row', {}, h('div.grow', {}, h('h3', {}, m.name, ' ', m.new && h('span.tag', {}, 'New')), h('span.small.soft', {}, m.kind === 'helicopter' ? 'Helicopter' : 'Plane', m.applied ? `. Set on ${m.applied}` : '. Not set yet')),
+  out.push(mods.map(m => h('div.card', {}, h('div.row', {}, h('div.grow', {}, h('h3', {}, m.title, ' ', m.new && h('span.tag', {}, 'New')), h('span.small.soft', {}, m.kind === 'helicopter' ? 'Helicopter' : 'Plane', m.applied ? `. Set on ${m.applied}` : '. Not set yet')),
     m.error ? null : [p.levers !== 'none' && m.has_axes && seg(Object.entries(useWords(m.kind)).filter(([k]) => p.levers === 'both' || k === p.levers), m.use, async v => {
       const all = structuredClone(p.modules); (all[m.name] ||= {}).use = v; await save({modules: all}); m.use = v; render(true); }),
       h('button', {onclick: run(() => buttons(m.name))}, 'Button advice'), m.has_axes && h('button', {disabled: !ready, onclick: run(() => applyTo([m.name]))}, 'Set axes')]),
     m.error ? h('p.i3', {style: 'margin:8px 0 0'}, m.error) : p.levers !== 'none' && m.has_axes && h('div.small.soft', {style: 'margin-top:6px'}, useHelp(m.kind, m.use)))));
+  if (skipped.length) out.push(h('p.small.soft', {}, `Left alone, because the only mod we support is the A-4E-C: ${skipped.join(', ')}.`));
   api('devices').then(j => {
     const box = $('#missing'); if (!box) return;
     if (j.error) return box.append(h('div.card.tip', {}, 'Joysticks could not be read: ' + j.error));
@@ -241,7 +243,7 @@ async function applyTo(names) {
   if (names.length > 3) toast('Reading your aircraft. This can take a moment.');
   const {report} = await api('preview', {modules: names}), n = report.filter(r => r.devices.length).length;
   dialog(h('h2', {style: 'margin:0 0 8px'}, n ? `This changes ${n} aircraft` : 'Everything is already set'),
-    report.map(r => (r.devices.length || r.notes.length || r.error) && h('details', {open: names.length === 1}, h('summary', {}, h('b', {}, r.module), r.error ? ' cannot be set' : r.devices.length ? '' : ' (no change)'), r.error && h('p.i3', {}, r.error),
+    report.map(r => (r.devices.length || r.notes.length || r.error) && h('details', {open: names.length === 1}, h('summary', {}, h('b', {}, r.title), r.error ? ' cannot be set' : r.devices.length ? '' : ' (no change)'), r.error && h('p.i3', {}, r.error),
       r.devices.map(d => h('div', {}, h('b.small', {}, d.device), h('ul', {}, d.changes.map(c => h('li', {}, `${c.axis}: ${words_(c.before)} → ${words_(c.after)}`))))), r.notes.map(t => h('p.small.soft', {}, t)))),
     h('p.small.soft.gap', {}, 'A backup is made first. Your buttons and other settings stay as they are.'),
     h('div.row', {}, h('span.grow'), h('button', {onclick: closeDlg}, n ? 'Cancel' : 'Close'), h('button.main', {onclick: run(async () => {
@@ -273,7 +275,7 @@ function press(c) {
   }, 60);
 }
 function buttonsPage() {
-  return [h('p', {}, h('a', {href: '#', onclick: e => { e.preventDefault(); go('controls'); }}, '← All aircraft')), h('h1', {}, mod.name), h('p', {}, mod.intro),
+  return [h('p', {}, h('a', {href: '#', onclick: e => { e.preventDefault(); go('controls'); }}, '← All aircraft')), h('h1', {}, mod.title), h('p', {}, mod.intro),
     mod.rows.map(r => h('details.card', {}, h('summary', {}, h('b', {}, r.title), ' ', h('span.' + 'p' + r.priority, {}, ['', 'Must have', 'Good to have', 'Nice extra'][r.priority]), r.commands.some(c => mod.bound[c.hash]) && h('span.i1', {}, ' ✓ set'),
       h('div', {style: 'padding-left:18px'}, h('span.soft', {}, 'Put it here: '), r.where + '. ', r.why)), h('ul.cmds', {}, r.commands.map(cmdRow)))),
     h('h2', {}, 'Any other control'), h('form.row', {onsubmit: run(async e => { e.preventDefault(); search = $('#find').value; await buttons(mod.name, true); })}, h('input', {id: 'find', type: 'search', value: search, placeholder: 'For example: canopy', 'aria-label': 'Search controls'}), h('button', {}, 'Search')),
@@ -335,7 +337,7 @@ function banner() {
   const p = S.profile, b = $('#banner'), fresh = (mods || []).filter(m => m.new && !m.error && m.has_axes);
   b.replaceChildren(...[S.demo && h('div', {}, 'Demo: pretend aircraft and joysticks. Nothing real is changed.'), S.running && h('div', {}, 'DCS is running. Close it before you save. ', h('button', {onclick: run(async () => { S = await api('state'); render(true); })}, 'Check again')), S.note && h('div', {}, S.note),
     S.update.state === 'ready' && h('div', {}, `Version ${S.update.new} is in place. It starts next time, or `, h('button', {onclick: run(restart)}, 'Restart now')),
-    !wizard && p.auto_new && p.levers === 'both' && fresh.length > 0 && Object.values(p.axes).some(Boolean) && h('div', {}, `New aircraft: ${fresh.map(m => m.name).join(', ')}. Choose collective, throttle or both. `, h('button', {onclick: () => go('controls')}, 'Choose'), ' ', h('button', {onclick: run(async () => { await api('seen', {modules: fresh.map(m => m.name)}); fresh.forEach(m => m.new = false); render(true); })}, 'Not now'))].filter(Boolean));
+    !wizard && p.auto_new && p.levers === 'both' && fresh.length > 0 && Object.values(p.axes).some(Boolean) && h('div', {}, `New aircraft: ${fresh.map(m => m.title).join(', ')}. Choose collective, throttle or both. `, h('button', {onclick: () => go('controls')}, 'Choose'), ' ', h('button', {onclick: run(async () => { await api('seen', {modules: fresh.map(m => m.name)}); fresh.forEach(m => m.new = false); render(true); })}, 'Not now'))].filter(Boolean));
 }
 function render(stay) {
   const y = scrollY, focus = document.activeElement?.id;

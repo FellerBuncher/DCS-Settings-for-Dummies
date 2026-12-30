@@ -13,13 +13,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import advice, bindings, demo, options, selfsetup, view
+from . import advice, aircraft, bindings, demo, options, selfsetup, view
 from .devices import Devices, FakeDevices, names_from_dcs
 from .lua import LuaError, dump, load_data
 from .modules import find_modules, load_profile, read, safe_unit, template_name
 from .store import APP, DEFAULT, Refused, Store, dcs_running, hardware
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 WEB = Path(__file__).parent / "web"
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml"}
@@ -38,7 +38,10 @@ class App:
     # -- modules
 
     def modules(self):
-        return find_modules(self.store.install, self.store.saved)
+        return find_modules(self.store.install, self.store.saved)[0]
+
+    def kind(self, name, axis):
+        return aircraft.kind(name) or bindings.module_kind(axis)
 
     def layout(self, name, device):
         mods = self.modules()
@@ -69,11 +72,11 @@ class App:
     def module_list(self):
         prof, out = self.store.profile, []
         for name in sorted(self.modules(), key=str.lower):
-            m = {"name": name, "use": prof["modules"].get(name, {}).get("use"), "applied": prof["modules"].get(name, {}).get("applied"),
-                 "new": name not in prof["known"], "error": None, "kind": "plane"}
+            m = {"name": name, "title": aircraft.title(name), "use": prof["modules"].get(name, {}).get("use"), "applied": prof["modules"].get(name, {}).get("applied"),
+                 "new": name not in prof["known"], "error": None, "kind": aircraft.kind(name) or "plane"}
             try:
                 axis, keys, _ = self.layout(name, GENERIC)
-                m["kind"] = bindings.module_kind(axis)
+                m["kind"] = self.kind(name, axis)
                 m["has_axes"] = bool(bindings.find_roles(axis))
             except Refused as e:
                 m["error"] = str(e)
@@ -104,7 +107,7 @@ class App:
             if name not in kinds:
                 raise Refused(f"{name} is not installed.")
             m = kinds[name]
-            r = {"module": name, "use": m["use"], "devices": [], "notes": [], "error": m["error"]}
+            r = {"module": name, "title": m["title"], "use": m["use"], "devices": [], "notes": [], "error": m["error"]}
             report.append(r)
             if m["error"]:
                 continue
@@ -190,7 +193,7 @@ class App:
         return self.state()
 
     def api_modules(self, q):
-        return {"modules": self.module_list()}
+        return {"modules": self.module_list(), "skipped": find_modules(self.store.install, self.store.saved)[1]}
 
     def api_devices(self, q):
         snap = self.devices.read()
@@ -259,9 +262,9 @@ class App:
     def api_module(self, q):
         name = q["name"]
         axis, keys, _ = self.layout(name, GENERIC)
-        kind = bindings.module_kind(axis)
+        kind = self.kind(name, axis)
         out = advice.for_module(name, kind, keys)
-        out["bound"] = {}
+        out["title"], out["bound"] = aircraft.title(name), {}
         for d in self.own_devices()[0]:
             try:
                 _, k, _ = self.layout(name, d)

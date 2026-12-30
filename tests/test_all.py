@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from dummies import advice, bindings, demo, options, selfsetup, view
+from dummies import advice, aircraft, bindings, demo, options, selfsetup, view
 from dummies.app import App
 from dummies.devices import FakeDevices
 from dummies.lua import Lua, LuaError, dump, load_data
@@ -108,7 +108,7 @@ class BindingTests(Base):
         self.use("AV8BNA", "both")
         self.app.apply(["AV8BNA"])
         b = self.bound("AV8BNA")
-        self.assertEqual((b["Thrust"], b["Nozzle Control Lever"]), ([(THR, "JOY_Z")], [(COL, "JOY_Z")]))
+        self.assertEqual((b["Thrust"], b["Nozzle Angle"]), ([(THR, "JOY_Z")], [(COL, "JOY_Z")]))
 
     def test_second_apply_changes_nothing(self):
         self.app.apply(["UH-1H"])
@@ -156,13 +156,57 @@ class BindingTests(Base):
         s = self.app.store
         s.update({"known": list(self.app.modules()), "levers": "throttle"})
         self.assertEqual(self.app.auto_new(), [])
-        demo.add_module(self.install, "Mi-8", "mi-8mt", demo.CORE + demo.COLL, demo.keys("Trimmer"))
+        demo.add_module(self.install, "Mi-8MTV2", "mi-8mt", demo.CORE + demo.COLL, demo.keys("Trimmer"))
         self.assertEqual(self.app.auto_new(), ["mi-8mt"])
         self.assertEqual(self.bound("mi-8mt")["Flight Control Collective"], [(THR, "JOY_Z")])
         self.assertEqual(self.app.auto_new(), [])
         demo.add_module(self.install, "CH-47F", "CH-47F", demo.CORE + demo.COLL, "")
         s.update({"levers": "both"})
         self.assertEqual(self.app.auto_new(), [])      # must ask first
+
+    def test_which_aircraft(self):
+        mods = lambda: set(self.app.modules())
+        self.assertIn("A-4E-C", mods())                                         # the one mod
+        self.assertEqual(self.app.api_modules({})["skipped"], [])
+        demo.add_module(self.saved, "UH-60L", "UH-60L", demo.CORE + demo.COLL, "")
+        demo.add_module(self.saved, "JF-17", "JF-17", demo.CORE + demo.THRUST, "")    # a mod with an official name
+        demo.add_module(self.install, "VSN_F35A", "VSN_F35A", demo.CORE + demo.THRUST, "")
+        demo.add_module(self.install, "NS430", "NS430", demo.CORE, "")
+        demo.add_module(self.install, "Brand-New", "Brand-New", demo.CORE + demo.THRUST, "", "BRAND-NEW")
+        self.assertEqual(mods() & {"UH-60L", "JF-17", "VSN_F35A", "NS430", "Brand-New"}, set())
+        self.assertEqual(self.app.api_modules({})["skipped"], ["Brand-New", "JF-17", "UH-60L", "VSN_F35A"])
+        demo.put(self.install / "autoupdate.cfg", '{"modules": ["brand-new"]}')      # DCS says it is official
+        self.assertIn("Brand-New", mods())
+        demo.put(self.install / "autoupdate.cfg", "broken")
+        self.assertNotIn("Brand-New", mods())
+        demo.add_module(self.install, "Uh-1H", "UH-1H", demo.CORE + demo.COLL, "")
+        demo.add_module(self.saved, "Fake", "UH-1H", demo.CORE, "")               # must not replace the real one
+        self.assertIn("DCS World", str(self.app.modules()["UH-1H"]))
+
+    def test_real_axis_names(self):
+        """Names and numbers as the real aircraft have them."""
+        f = lambda **ax: {r: s for r, (h, s) in find_roles({f"a{n[1:]}cd{'nil' if int(n[1:]) < 3000 else 1}": {"name": x, "action": int(n[1:]), "combos": []} for n, x in ax.items()}).items()}
+        self.assertEqual(f(a2004="Thrust", a2087="Nozzle Angle"), {"thrust": True, "nozzle": True})                 # Harrier
+        self.assertEqual(f(a2013="Flight Control Cyclic Pitch", a2014="Flight Control Cyclic Roll", a2015="Flight Control Rudder", a2087="Flight Control Collective"),
+                         {"pitch": True, "roll": True, "rudder": True, "collective": True})                         # Gazelle
+        self.assertEqual(f(a3005="Throttle (analog)", a3008="Engine RPM (analog)"), {"thrust": False})             # Spitfire, P-47, Yak
+        self.assertEqual(f(a3017="Wheel Brake Left (analog)", a3020="Wheel Brake Right (analog)"), {"brake_left": False, "brake_right": False})
+        self.assertEqual(f(a73="Wheel Brakes Lever"), {"brake": False})                                            # MiG-21
+        self.assertEqual(f(a3038="Throttle, left engine - axis", a3041="Throttle, right engine - axis"), {"thrust_left": False, "thrust_right": False})
+        self.assertEqual(f(a3041="Engine RPM / Propeller Pitch, starboard - axis", a3044="Mixture - axis"), {})
+
+    def test_emergency_buttons_are_never_the_weapon_button(self):
+        keys = {f"d{i}": {"name": n, "category": ""} for i, n in enumerate(("Emergency Stores Release Handle", "EMER STORES JETTISON Button", "Bomb Release Button"))}
+        rows = {r["title"]: [c["name"] for c in r["commands"]] for r in advice.for_module("F-5E-3", "plane", keys)["rows"]}
+        self.assertEqual(rows["Weapon release"], ["Bomb Release Button"])
+
+    def test_every_aircraft_has_its_own_advice(self):
+        for name, (title, kind) in aircraft.KNOWN.items():
+            hit = [t for rx, (t, _) in advice.SPECIAL.items() if advice.re.search(rx, name, advice.re.I)]
+            self.assertTrue(hit, title)
+            a = advice.for_module(name, kind, {})
+            self.assertEqual(a["intro"], hit[0])
+            self.assertTrue(a["rows"], title)
 
     def test_module_scripts_cannot_leave_dcs(self):
         demo.put(Path(self.t.name) / "secret.lua", "return {}")
