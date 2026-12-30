@@ -1,0 +1,56 @@
+name: Test and build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest -v
+  exe:
+    needs: test
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pyinstaller==6.*
+      - run: >
+          pyinstaller --onefile --windowed --name DCS-Settings-for-Dummies
+          --add-data "dummies/web;dummies/web" --add-data "dummies/data;dummies/data"
+          DCS-Settings-for-Dummies.py
+      - name: Check that the exe starts and answers
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/DCS-Settings-for-Dummies.exe -ArgumentList '--demo','--no-browser','--port','8799' -PassThru
+          $ok = $false
+          foreach ($i in 1..30) {
+            Start-Sleep 1
+            try { if ((Invoke-WebRequest http://127.0.0.1:8799/ -UseBasicParsing).Content -match 'for Dummies' -and
+                      (Invoke-WebRequest http://127.0.0.1:8799/img/native.webp -UseBasicParsing).StatusCode -eq 200) { $ok = $true; break } } catch {}
+          }
+          Stop-Process -Name DCS-Settings-for-Dummies -Force
+          if (-not $ok) { throw 'The exe did not answer' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DCS-Settings-for-Dummies
+          path: dist/*.exe
+      - if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create ${{ github.ref_name }} dist/DCS-Settings-for-Dummies.exe --title "${{ github.ref_name }}" --notes "Download the exe and run it. See the README for what has been tested."

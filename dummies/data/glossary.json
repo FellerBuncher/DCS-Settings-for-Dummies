@@ -1,0 +1,251 @@
+[
+ {
+  "term": "AF",
+  "long": "Anisotropic Filtering",
+  "text": "Keeps surfaces sharp when you look along them, like a runway on approach.",
+  "img": [
+   "af_off",
+   "af_on"
+  ]
+ },
+ {
+  "term": "Collective",
+  "long": "Helicopter lever, left hand",
+  "text": "Lifts the helicopter by turning all rotor blades at once. It is not a throttle: engine power usually follows by itself.",
+  "img": null
+ },
+ {
+  "term": "CPU-bound",
+  "long": "Waiting for the processor",
+  "text": "The processor is the slow part. Lowering resolution does not help then. Fewer units, less traffic and less scenery do.",
+  "img": null
+ },
+ {
+  "term": "Curve",
+  "long": "Curvature",
+  "text": "Makes the stick calmer near the middle and quicker near the ends. 10 to 20 helps short desk sticks. 0 for long ones.",
+  "img": null
+ },
+ {
+  "term": "Cyclic",
+  "long": "Helicopter stick",
+  "text": "Tilts the rotor, so the helicopter leans and moves that way.",
+  "img": null
+ },
+ {
+  "term": "Deadzone",
+  "long": "Dead area in the middle",
+  "text": "Small movements around the centre are ignored. Use a little if your aircraft drifts with your hands off.",
+  "img": null
+ },
+ {
+  "term": "Detent",
+  "long": "Afterburner or idle notch",
+  "text": "The click you feel on some throttles. Some modules let you match it in their Special options.",
+  "img": null
+ },
+ {
+  "term": "DLAA",
+  "long": "Deep Learning Anti-Aliasing",
+  "text": "The same AI as DLSS, but the picture is drawn at full size. Best looking edges, no speed gain: it costs a little.",
+  "img": [
+   "aa_off",
+   "native"
+  ]
+ },
+ {
+  "term": "DLSS",
+  "long": "Deep Learning Super Sampling",
+  "text": "NVIDIA RTX cards draw a smaller picture and use AI to enlarge it. More speed for a little sharpness. Fast things, such as distant jets or cockpit numbers, can leave a faint trail called ghosting.",
+  "img": [
+   "native",
+   "dlss_perf"
+  ]
+ },
+ {
+  "term": "DOF",
+  "long": "Depth Of Field",
+  "text": "Camera-style blur of whatever is not in focus.",
+  "img": [
+   "native",
+   "dof_on"
+  ]
+ },
+ {
+  "term": "FFB",
+  "long": "Force Feedback",
+  "text": "A stick with motors, so you feel the forces.",
+  "img": null
+ },
+ {
+  "term": "FOV",
+  "long": "Field Of View",
+  "text": "How wide you see, in degrees.",
+  "img": null
+ },
+ {
+  "term": "FPS",
+  "long": "Frames Per Second",
+  "text": "How many pictures you see each second. 60 is smooth on a screen. VR wants 72 to 90, or half of that with help from the headset.",
+  "img": null
+ },
+ {
+  "term": "FSR",
+  "long": "FidelityFX Super Resolution",
+  "text": "AMD's upscaler. Works on every brand of card. A bit softer than DLSS.",
+  "img": null
+ },
+ {
+  "term": "GI",
+  "long": "Global Illumination",
+  "text": "Light that bounces off things and lights up other things.",
+  "img": null
+ },
+ {
+  "term": "HOTAS",
+  "long": "Hands On Throttle And Stick",
+  "text": "All important switches sit on the stick and throttle, so you never let go.",
+  "img": null
+ },
+ {
+  "term": "LOD",
+  "long": "Level Of Detail",
+  "text": "Far objects get a simpler shape to save work. You may see them 'pop' when they change.",
+  "img": [
+   "vis_low",
+   "native"
+  ]
+ },
+ {
+  "term": "MFD",
+  "long": "Multi-Function Display",
+  "text": "The screens in a modern cockpit.",
+  "img": [
+   "mfd_256",
+   "mfd_1024"
+  ]
+ },
+ {
+  "term": "Modifier",
+  "long": "Shift key for your joystick",
+  "text": "Hold one button and all others get a second job.",
+  "img": null
+ },
+ {
+  "term": "MSAA",
+  "long": "Multisample Anti-Aliasing",
+  "text": "Looks several times at every edge to smooth it. Sharp and without ghosting, but heavy in DCS.",
+  "img": [
+   "aa_off",
+   "native"
+  ]
+ },
+ {
+  "term": "NIS",
+  "long": "NVIDIA Image Scaling",
+  "text": "Simple enlarging plus sharpening. Works everywhere, looks the least good.",
+  "img": null
+ },
+ {
+  "term": "PD",
+  "long": "Pixel Density",
+  "text": "Multiplies the resolution of a VR headset. 1.2 already means 44% more pixels.",
+  "img": null
+ },
+ {
+  "term": "POV",
+  "long": "Hat switch",
+  "text": "The small mini-stick on top of a joystick with up to eight directions.",
+  "img": null
+ },
+ {
+  "term": "Quad views",
+  "long": "Foveated rendering",
+  "text": "Sharp where you look, rough at the edges, so less work in VR.",
+  "img": null
+ },
+ {
+  "term": "Reprojection",
+  "long": "ASW, motion smoothing",
+  "text": "The headset invents every second frame. Smooth, but fast jets and propellers can wobble.",
+  "img": null
+ },
+ {
+  "term": "Saturation",
+  "long": "Saturation",
+  "text": "Limits how far an axis goes.",
+  "img": null
+ },
+ {
+  "term": "SCS",
+  "long": "Sensor Control Switch",
+  "text": "Hornet hat that tells the aircraft which screen you want to control.",
+  "img": null
+ },
+ {
+  "term": "Slider",
+  "long": "Slider mode",
+  "text": "For an axis that starts at one end, not in the middle.",
+  "img": null
+ },
+ {
+  "term": "SSAO",
+  "long": "Screen Space Ambient Occlusion",
+  "text": "Darkens corners and gaps where little light gets in.",
+  "img": [
+   "ao_off",
+   "native"
+  ]
+ },
+ {
+  "term": "SSLR",
+  "long": "Screen Space Local Reflections",
+  "text": "Reflects what is already on your screen in water and shiny surfaces. Things outside the picture cannot be reflected.",
+  "img": [
+   "sslr_off",
+   "native"
+  ]
+ },
+ {
+  "term": "SSS",
+  "long": "Screen Space Shadows",
+  "text": "Small shadows worked out from what is on screen. Elsewhere SSS can also mean subsurface scattering, light shining through skin.",
+  "img": null
+ },
+ {
+  "term": "TAA",
+  "long": "Temporal Anti-Aliasing",
+  "text": "Smooths edges by mixing in earlier frames. Cheap, a bit soft, and moving things can ghost.",
+  "img": [
+   "aa_off",
+   "native"
+  ]
+ },
+ {
+  "term": "TDC",
+  "long": "Throttle Designator Controller",
+  "text": "The small stick under your finger that moves the radar or targeting cursor. Called TDC in the Hornet, cursor or slew elsewhere.",
+  "img": null
+ },
+ {
+  "term": "TMS / DMS / CMS",
+  "long": "Target, Display and Countermeasures switches",
+  "text": "Three four-way hats on the stick of the F-16 and A-10C. TMS picks targets, DMS changes displays, CMS throws chaff and flares.",
+  "img": null
+ },
+ {
+  "term": "VRAM",
+  "long": "Video memory",
+  "text": "The memory on your graphics card. If it is full, DCS stutters hard. Textures are the main user.",
+  "img": [
+   "tex_low",
+   "native"
+  ]
+ },
+ {
+  "term": "VSync",
+  "long": "Vertical Sync",
+  "text": "Waits for the screen so the picture does not tear.",
+  "img": null
+ }
+]

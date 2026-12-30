@@ -1,0 +1,1814 @@
+[
+ {
+  "key": "graphics.Upscaling",
+  "group": "Sharpness and smooth edges",
+  "name": "Upscaling",
+  "what": "Draws the picture smaller and blows it up cleverly. The biggest free speed boost there is.",
+  "tip": "NVIDIA RTX card: choose DLSS. Any other card: FSR. NIS is the simplest and blurriest.",
+  "impact": [
+   -3,
+   0,
+   1
+  ],
+  "rec": null,
+  "options": [
+   [
+    "OFF",
+    "Off"
+   ],
+   [
+    "DLSS",
+    "DLSS (NVIDIA RTX only)"
+   ],
+   [
+    "FSR",
+    "FSR (any card)"
+   ],
+   [
+    "NIS",
+    "NIS (any card)"
+   ]
+  ],
+  "range": null,
+  "vr": null,
+  "img": [
+   "native",
+   "dlss_quality",
+   "Drawn at full size",
+   "Drawn at 67% and upscaled"
+  ],
+  "terms": [
+   "DLSS",
+   "FSR",
+   "NIS"
+  ]
+ },
+ {
+  "key": "graphics.DLSS_PerfQuality",
+  "group": "Sharpness and smooth edges",
+  "name": "DLSS quality",
+  "what": "How small the picture is drawn before DLSS enlarges it: Quality 67%, Balanced 58%, Performance 50%, Ultra Performance 33%.",
+  "tip": "Quality keeps cockpit text readable. Performance is really meant for 4K screens and sharp VR headsets. Only used when Upscaling is DLSS.",
+  "impact": [
+   3,
+   0,
+   0
+  ],
+  "rec": null,
+  "options": [
+   [
+    1,
+    "Quality"
+   ],
+   [
+    2,
+    "Balanced"
+   ],
+   [
+    3,
+    "Performance"
+   ],
+   [
+    4,
+    "Ultra Performance"
+   ]
+  ],
+  "range": null,
+  "vr": null,
+  "img": [
+   "dlss_quality",
+   "dlss_ultra",
+   "Quality (67%)",
+   "Ultra Performance (33%)"
+  ],
+  "terms": [
+   "DLSS"
+  ]
+ },
+ {
+  "key": "graphics.AA",
+  "group": "Sharpness and smooth edges",
+  "name": "Anti-aliasing",
+  "what": "Removes the staircase edges on wings, wires and runways.",
+  "tip": "DLAA looks best on an RTX card. MSAA is very sharp but heavy in DCS. With DLSS on, leave this off: DLSS already does it.",
+  "impact": [
+   3,
+   0,
+   1
+  ],
+  "rec": null,
+  "options": [
+   [
+    "OFF",
+    "Off"
+   ],
+   [
+    "MSAA",
+    "MSAA"
+   ],
+   [
+    "TAA",
+    "TAA"
+   ],
+   [
+    "DLAA",
+    "DLAA (NVIDIA RTX only)"
+   ]
+  ],
+  "range": null,
+  "vr": null,
+  "img": [
+   "aa_off",
+   "native",
+   "Off",
+   "On"
+  ],
+  "terms": [
+   "MSAA",
+   "TAA",
+   "DLAA"
+  ]
+ },
+ {
+  "key": "graphics.MSAA",
+  "group": "Sharpness and smooth edges",
+  "name": "MSAA strength",
+  "what": "How many samples MSAA takes at every edge. Only used when Anti-aliasing is MSAA.",
+  "tip": "2x is enough for most people. 4x costs a lot.",
+  "impact": [
+   3,
+   0,
+   2
+  ],
+  "rec": [
+   1,
+   1,
+   1,
+   1,
+   2
+  ],
+  "options": [
+   [
+    1,
+    "2x"
+   ],
+   [
+    2,
+    "4x"
+   ]
+  ],
+  "range": null,
+  "vr": 1,
+  "img": [
+   "msaa2",
+   "native",
+   "2x",
+   "4x"
+  ],
+  "terms": [
+   "MSAA"
+  ]
+ },
+ {
+  "key": "graphics.Scaling",
+  "group": "Sharpness and smooth edges",
+  "name": "Upscaling size (FSR and NIS)",
+  "what": "How big the picture is drawn before FSR or NIS enlarges it. 0.66 means 66%.",
+  "tip": "Not used by DLSS. Below 0.6 cockpit text gets hard to read.",
+  "impact": [
+   3,
+   0,
+   0
+  ],
+  "rec": [
+   0.59,
+   0.66,
+   0.66,
+   0.77,
+   0.77
+  ],
+  "options": null,
+  "range": [
+   0.5,
+   0.9,
+   0.01
+  ],
+  "vr": null,
+  "img": [
+   "dlss_quality",
+   "dlss_perf",
+   "0.67",
+   "0.50"
+  ],
+  "terms": [
+   "FSR",
+   "NIS"
+  ]
+ },
+ {
+  "key": "graphics.Sharpening",
+  "group": "Sharpness and smooth edges",
+  "name": "Sharpening",
+  "what": "Makes a soft picture crisper. Too much gives white halos.",
+  "tip": "Try 0.2 to 0.5 with upscaling on. Nearly free.",
+  "impact": [
+   0,
+   0,
+   0
+  ],
+  "rec": [
+   0.3,
+   0.3,
+   0.3,
+   0.2,
+   0.2
+  ],
+  "options": null,
+  "range": [
+   0,
+   1,
+   0.05
+  ],
+  "vr": null,
+  "img": [
+   "dlss_perf",
+   "sharpened",
+   "0",
+   "0.6"
+  ],
+  "terms": []
+ },
+ {
+  "key": "graphics.anisotropy",
+  "group": "Sharpness and smooth edges",
+  "name": "Anisotropic filtering",
+  "what": "Keeps runways and roads sharp where you look along them.",
+  "tip": "Practically free on any gaming card. Set 16x and forget it.",
+  "impact": [
+   0,
+   0,
+   0
+  ],
+  "rec": [
+   3,
+   4,
+   4,
+   4,
+   4
+  ],
+  "options": [
+   [
+    0,
+    "Off"
+   ],
+   [
+    1,
+    "2x"
+   ],
+   [
+    2,
+    "4x"
+   ],
+   [
+    3,
+    "8x"
+   ],
+   [
+    4,
+    "16x"
+   ]
+  ],
+  "range": null,
+  "vr": null,
+  "img": [
+   "af_off",
+   "af_on",
+   "Off",
+   "16x"
+  ],
+  "terms": [
+   "AF"
+  ]
+ },
+ {
+  "key": "graphics.visibRange",
+  "group": "World",
+  "name": "Visibility range",
+  "what": "How far away buildings, trees and units are drawn.",
+  "tip": "Hits both processor and graphics card, most over cities. Medium is a fine first step down.",
+  "impact": [
+   3,
+   3,
+   2
+  ],
+  "rec": [
+   "Low",
+   "Medium",
+   "High",
+   "High",
+   "Ultra"
+  ],
+  "options": [
+   [
+    "Low",
+    "Low"
+   ],
+   [
+    "Medium",
+    "Medium"
+   ],
+   [
+    "High",
+    "High"
+   ],
+   [
+    "Ultra",
+    "Ultra"
+   ],
+   [
+    "Extreme",
+    "Extreme"
+   ]
+  ],
+  "range": null,
+  "vr": 2,
+  "img": [
+   "vis_low",
+   "native",
+   "Low",
+   "High"
+  ],
+  "terms": [
+   "LOD",
+   "CPU-bound"
+  ]
+ },
+ {
+  "key": "graphics.textures",
+  "group": "World",
+  "name": "Textures",
+  "what": "Detail of aircraft and cockpit surfaces.",
+  "tip": "Costs video memory, not speed, until the memory is full. Then it stutters badly.",
+  "impact": [
+   0,
+   0,
+   3
+  ],
+  "rec": null,
+  "options": [
+   [
+    0,
+    "Low"
+   ],
+   [
+    1,
+    "Medium"
+   ],
+   [
+    2,
+    "High"
+   ]
+  ],
+  "range": null,
+  "vr": null,
+  "img": [
+   "tex_low",
+   "native",
+   "Low",
+   "High"
+  ],
+  "terms": [
+   "VRAM"
+  ]
+ },
+ {
+  "key": "graphics.terrainTextures",
+  "group": "World",
+  "name": "Terrain textures",
+  "what": "Detail of the ground.",
+  "tip": "Same story: free until your video memory is full.",
+  "impact": [
+   0,
+   0,
+   3
+  ],
+  "rec": null,
+  "options": [
+   [
+    "min",
+    "Low"
+   ],
+   [
+    "max",
+    "High"
+   ]
+  ],
+  "range": null,
+  "vr": null,
+  "img": [
+   "tex_low",
+   "native",
+   "Low",
+   "High"
+  ],
+  "terms": [
+   "VRAM"
+  ]
+ },
+ {
+  "key": "graphics.clouds",
+  "group": "World",
+  "name": "Clouds",
+  "what": "Quality of the 3D clouds.",
+  "tip": "One of the heaviest settings, above all in VR and when you fly inside clouds. Low clouds look grainy.",
+  "impact": [
+   3,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   1,
+   1,
+   2,
+   3
+  ],
+  "options": [
+   [
+    0,
+    "Low"
+   ],
+   [
+    1,
+    "Standard"
+   ],
+   [
+    2,
+    "High"
+   ],
+   [
+    3,
+    "Ultra"
+   ]
+  ],
+  "range": null,
+  "vr": 1,
+  "img": [
+   "clouds_low",
+   "native",
+   "Low",
+   "Ultra"
+  ],
+  "terms": []
+ },
+ {
+  "key": "graphics.water",
+  "group": "World",
+  "name": "Water",
+  "what": "Waves and reflections on the sea.",
+  "tip": "Matters over sea maps and carriers. Little effect over land.",
+  "impact": [
+   2,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   1,
+   1,
+   2,
+   2
+  ],
+  "options": [
+   [
+    0,
+    "Low"
+   ],
+   [
+    1,
+    "Medium"
+   ],
+   [
+    2,
+    "High"
+   ]
+  ],
+  "range": null,
+  "vr": 1,
+  "img": [
+   "water_low",
+   "native",
+   "Low",
+   "High"
+  ],
+  "terms": []
+ },
+ {
+  "key": "graphics.forestDistanceFactor",
+  "group": "World",
+  "name": "Forest visibility",
+  "what": "How far away forests are drawn.",
+  "tip": "Heavy on green maps. 0.5 is a good compromise.",
+  "impact": [
+   2,
+   1,
+   1
+  ],
+  "rec": [
+   0.3,
+   0.5,
+   0.6,
+   0.8,
+   1
+  ],
+  "options": null,
+  "range": [
+   0.3,
+   1,
+   0.05
+  ],
+  "vr": 0.5,
+  "img": [
+   "trees_near",
+   "native",
+   "Short",
+   "Far"
+  ],
+  "terms": []
+ },
+ {
+  "key": "graphics.forestDetailsFactor",
+  "group": "World",
+  "name": "Forest details",
+  "what": "How detailed those trees are.",
+  "tip": "Lower it if you mostly fly high.",
+  "impact": [
+   2,
+   0,
+   0
+  ],
+  "rec": [
+   0.4,
+   0.6,
+   0.8,
+   1,
+   1
+  ],
+  "options": null,
+  "range": [
+   0.1,
+   1,
+   0.05
+  ],
+  "vr": null,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "graphics.sceneryDetailsFactor",
+  "group": "World",
+  "name": "Scenery details",
+  "what": "How many small buildings and objects are placed.",
+  "tip": "Helps the processor over cities. Helicopter pilots may want it high.",
+  "impact": [
+   1,
+   2,
+   1
+  ],
+  "rec": [
+   0.6,
+   0.8,
+   1,
+   1,
+   1
+  ],
+  "options": null,
+  "range": [
+   0.1,
+   1,
+   0.05
+  ],
+  "vr": null,
+  "img": null,
+  "terms": [
+   "CPU-bound"
+  ]
+ },
+ {
+  "key": "graphics.clutterMaxDistance",
+  "group": "World",
+  "name": "Grass and clutter",
+  "what": "How far away grass and small bushes are drawn.",
+  "tip": "You only see it on the ground or in a low helicopter. Jet pilots: 0.",
+  "impact": [
+   2,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   0,
+   300,
+   600,
+   1000
+  ],
+  "options": null,
+  "range": [
+   0,
+   1500,
+   50
+  ],
+  "vr": 300,
+  "img": [
+   "grass_off",
+   "native",
+   "0",
+   "1000"
+  ],
+  "terms": []
+ },
+ {
+  "key": "graphics.civTraffic",
+  "group": "World",
+  "name": "Civilian traffic",
+  "what": "Cars and trains on the roads.",
+  "tip": "Costs processor time and rarely noticed from a jet.",
+  "impact": [
+   0,
+   2,
+   0
+  ],
+  "rec": [
+   "",
+   "",
+   "low",
+   "low",
+   "medium"
+  ],
+  "options": [
+   [
+    "",
+    "Off"
+   ],
+   [
+    "low",
+    "Low"
+   ],
+   [
+    "medium",
+    "Medium"
+   ],
+   [
+    "high",
+    "High"
+   ]
+  ],
+  "range": null,
+  "vr": null,
+  "img": null,
+  "terms": [
+   "CPU-bound"
+  ]
+ },
+ {
+  "key": "graphics.LODmult",
+  "group": "World",
+  "name": "Object detail distance",
+  "what": "How soon far objects switch to a simpler shape. Lower is faster.",
+  "tip": "Leave at 1 unless you need speed.",
+  "impact": [
+   1,
+   1,
+   0
+  ],
+  "rec": [
+   0.7,
+   0.9,
+   1,
+   1,
+   1.2
+  ],
+  "options": null,
+  "range": [
+   0.1,
+   2,
+   0.1
+  ],
+  "vr": 1,
+  "img": null,
+  "terms": [
+   "LOD"
+  ]
+ },
+ {
+  "key": "graphics.preloadRadius",
+  "group": "World",
+  "name": "Preload radius",
+  "what": "How much of the map around you is loaded early.",
+  "tip": "Uses normal memory. High is good with 32 GB or more: fewer hiccups. Lower it with 16 GB.",
+  "impact": [
+   0,
+   0,
+   0
+  ],
+  "rec": null,
+  "options": null,
+  "range": [
+   100,
+   150000,
+   1000
+  ],
+  "vr": null,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "graphics.chimneySmokeDensity",
+  "group": "World",
+  "name": "Chimney smoke",
+  "what": "Smoke from chimneys.",
+  "tip": "Pure decoration.",
+  "impact": [
+   1,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   2,
+   4,
+   5,
+   8
+  ],
+  "options": null,
+  "range": [
+   0,
+   10,
+   1
+  ],
+  "vr": null,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "graphics.shadows",
+  "group": "Light and shadow",
+  "name": "Shadows",
+  "what": "Quality of shadows from aircraft and in the cockpit.",
+  "tip": "Heavy on both graphics card and processor. Low still shows cockpit shadows. Flat only draws a simple dark spot.",
+  "impact": [
+   3,
+   2,
+   1
+  ],
+  "rec": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "options": [
+   [
+    0,
+    "Off"
+   ],
+   [
+    1,
+    "Flat only"
+   ],
+   [
+    2,
+    "Low"
+   ],
+   [
+    3,
+    "Medium"
+   ],
+   [
+    4,
+    "High"
+   ],
+   [
+    5,
+    "Ultra"
+   ]
+  ],
+  "range": null,
+  "vr": 2,
+  "img": [
+   "shadows_off",
+   "native",
+   "Off",
+   "High"
+  ],
+  "terms": []
+ },
+ {
+  "key": "graphics.flatTerrainShadows",
+  "group": "Light and shadow",
+  "name": "Terrain object shadows",
+  "what": "Shadows of trees and buildings.",
+  "tip": "Flat is much cheaper than Default and hardly different from the air. One of the best trades in DCS.",
+  "impact": [
+   2,
+   2,
+   0
+  ],
+  "rec": [
+   2,
+   1,
+   1,
+   0,
+   0
+  ],
+  "options": [
+   [
+    2,
+    "Off"
+   ],
+   [
+    1,
+    "Flat"
+   ],
+   [
+    0,
+    "Default (full)"
+   ]
+  ],
+  "range": null,
+  "vr": 1,
+  "img": [
+   "shadows_low",
+   "native",
+   "Flat",
+   "Default"
+  ],
+  "terms": []
+ },
+ {
+  "key": "graphics.BlurFlatShadows",
+  "group": "Light and shadow",
+  "name": "Blur flat shadows",
+  "what": "Softens the edge of flat shadows.",
+  "tip": "Only useful with flat shadows.",
+  "impact": [
+   1,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   0,
+   0,
+   1,
+   1
+  ],
+  "options": [
+   [
+    0,
+    "Off"
+   ],
+   [
+    1,
+    "On"
+   ]
+  ],
+  "range": null,
+  "vr": 0,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "graphics.secondaryShadows",
+  "group": "Light and shadow",
+  "name": "Secondary shadows",
+  "what": "Extra shadows from other light sources.",
+  "tip": "Nice at night, skip it if you need speed.",
+  "impact": [
+   1,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   0,
+   0,
+   1,
+   1
+  ],
+  "options": [
+   [
+    0,
+    "Off"
+   ],
+   [
+    1,
+    "On"
+   ]
+  ],
+  "range": null,
+  "vr": 0,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "graphics.SSAO",
+  "group": "Light and shadow",
+  "name": "SSAO (corner shading)",
+  "what": "Darkens corners and gaps so things look solid.",
+  "tip": "A subtle effect at a noticeable price. Can shimmer in VR.",
+  "impact": [
+   2,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   0,
+   0,
+   1,
+   2
+  ],
+  "options": [
+   [
+    0,
+    "Off"
+   ],
+   [
+    1,
+    "Low"
+   ],
+   [
+    2,
+    "High"
+   ]
+  ],
+  "range": null,
+  "vr": 0,
+  "img": [
+   "ao_off",
+   "native",
+   "Off",
+   "On"
+  ],
+  "terms": [
+   "SSAO"
+  ]
+ },
+ {
+  "key": "graphics.SSLR",
+  "group": "Light and shadow",
+  "name": "SSLR (screen reflections)",
+  "what": "Reflections on wet and shiny surfaces.",
+  "tip": "Pretty on wet runways. Leave off in VR.",
+  "impact": [
+   2,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   0,
+   0,
+   1,
+   1
+  ],
+  "options": [
+   [
+    0,
+    "Off"
+   ],
+   [
+    1,
+    "On"
+   ]
+  ],
+  "range": null,
+  "vr": 0,
+  "img": [
+   "sslr_off",
+   "native",
+   "Off",
+   "On"
+  ],
+  "terms": [
+   "SSLR"
+  ]
+ },
+ {
+  "key": "graphics.SSS",
+  "group": "Light and shadow",
+  "name": "SSS (screen space shadows)",
+  "what": "Tiny contact shadows close to surfaces.",
+  "tip": "Not subsurface scattering, though that shares the letters. Hard to notice in flight.",
+  "impact": [
+   1,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   0,
+   0,
+   0,
+   1
+  ],
+  "options": [
+   [
+    0,
+    "Off"
+   ],
+   [
+    1,
+    "On"
+   ]
+  ],
+  "range": null,
+  "vr": 0,
+  "img": null,
+  "terms": [
+   "SSS"
+  ]
+ },
+ {
+  "key": "graphics.cockpitGI",
+  "group": "Light and shadow",
+  "name": "Cockpit global illumination",
+  "what": "Light that bounces around inside the cockpit.",
+  "tip": "Makes the cockpit look natural. A moderate cost.",
+  "impact": [
+   2,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   0,
+   1,
+   1,
+   1
+  ],
+  "options": [
+   [
+    0,
+    "Off"
+   ],
+   [
+    1,
+    "On"
+   ]
+  ],
+  "range": null,
+  "vr": 0,
+  "img": null,
+  "terms": [
+   "GI"
+  ]
+ },
+ {
+  "key": "graphics.volumetricLights",
+  "group": "Light and shadow",
+  "name": "Volumetric lights",
+  "what": "Visible light beams in fog and haze.",
+  "tip": "Mostly seen at night and in bad weather.",
+  "impact": [
+   1,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   0,
+   1,
+   1,
+   1
+  ],
+  "options": [
+   [
+    0,
+    "Off"
+   ],
+   [
+    1,
+    "On"
+   ]
+  ],
+  "range": null,
+  "vr": 1,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "graphics.DOF",
+  "group": "Effects",
+  "name": "DOF (depth of field)",
+  "what": "Blurs what is out of focus, like a camera.",
+  "tip": "Pilots need to see everything. Off, except for making films.",
+  "impact": [
+   2,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "options": [
+   [
+    0,
+    "Off"
+   ],
+   [
+    2,
+    "Simple"
+   ],
+   [
+    1,
+    "Bokeh"
+   ]
+  ],
+  "range": null,
+  "vr": 0,
+  "img": [
+   "native",
+   "dof_on",
+   "Off",
+   "On"
+  ],
+  "terms": [
+   "DOF"
+  ]
+ },
+ {
+  "key": "graphics.motionBlur",
+  "group": "Effects",
+  "name": "Motion blur",
+  "what": "Smears the picture when it moves.",
+  "tip": "Makes spotting harder. Off.",
+  "impact": [
+   1,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "options": [
+   [
+    0,
+    "Off"
+   ],
+   [
+    1,
+    "Low"
+   ],
+   [
+    2,
+    "High"
+   ]
+  ],
+  "range": null,
+  "vr": 0,
+  "img": [
+   "native",
+   "mblur_on",
+   "Off",
+   "On"
+  ],
+  "terms": []
+ },
+ {
+  "key": "graphics.heatBlr",
+  "group": "Effects",
+  "name": "Heat blur",
+  "what": "Shimmering air behind jet engines.",
+  "tip": "Can cost a lot right behind an afterburner, for example on a carrier deck.",
+  "impact": [
+   2,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   0,
+   1,
+   1,
+   2
+  ],
+  "options": [
+   [
+    0,
+    "Off"
+   ],
+   [
+    1,
+    "Low"
+   ],
+   [
+    2,
+    "High"
+   ]
+  ],
+  "range": null,
+  "vr": 0,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "graphics.LensEffects",
+  "group": "Effects",
+  "name": "Lens effects",
+  "what": "Dirt and sun flare, as if you look through a camera.",
+  "tip": "Cheap, but your eyes are not a camera.",
+  "impact": [
+   0,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   0,
+   0,
+   2,
+   2
+  ],
+  "options": [
+   [
+    0,
+    "None"
+   ],
+   [
+    1,
+    "Dirt"
+   ],
+   [
+    2,
+    "Flare"
+   ],
+   [
+    3,
+    "Dirt and flare"
+   ]
+  ],
+  "range": null,
+  "vr": 0,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "graphics.rainDroplets",
+  "group": "Effects",
+  "name": "Rain droplets",
+  "what": "Drops running over the canopy.",
+  "tip": "Only costs something when it rains.",
+  "impact": [
+   1,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   0,
+   1,
+   1,
+   2
+  ],
+  "options": [
+   [
+    0,
+    "Off"
+   ],
+   [
+    1,
+    "Low"
+   ],
+   [
+    2,
+    "High"
+   ]
+  ],
+  "range": null,
+  "vr": 1,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "graphics.canopyReflections",
+  "group": "Effects",
+  "name": "Canopy reflections",
+  "what": "How strong the reflections on the glass are.",
+  "tip": "A matter of taste. Lower it if glare hides your targets.",
+  "impact": [
+   0,
+   0,
+   0
+  ],
+  "rec": null,
+  "options": null,
+  "range": [
+   0,
+   1,
+   0.1
+  ],
+  "vr": null,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "views.cockpit.avionics",
+  "group": "Cockpit",
+  "name": "Cockpit display resolution",
+  "what": "Sharpness of the screens in the cockpit.",
+  "tip": "512 is readable. 1024 is sharper and costs extra for every screen.",
+  "impact": [
+   2,
+   1,
+   1
+  ],
+  "rec": [
+   0,
+   1,
+   1,
+   3,
+   3
+  ],
+  "options": [
+   [
+    0,
+    "256"
+   ],
+   [
+    1,
+    "512"
+   ],
+   [
+    3,
+    "1024"
+   ]
+  ],
+  "range": null,
+  "vr": 1,
+  "img": [
+   "mfd_256",
+   "mfd_1024",
+   "256",
+   "1024"
+  ],
+  "terms": [
+   "MFD"
+  ]
+ },
+ {
+  "key": "views.cockpit.avionicsMFDEveryFrame",
+  "group": "Cockpit",
+  "name": "Update displays every frame",
+  "what": "Refreshes all cockpit screens every single frame.",
+  "tip": "Off is nearly always better. The screens stay fine.",
+  "impact": [
+   2,
+   2,
+   0
+  ],
+  "rec": [
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "options": [
+   [
+    false,
+    "Off"
+   ],
+   [
+    true,
+    "On"
+   ]
+  ],
+  "range": null,
+  "vr": false,
+  "img": null,
+  "terms": [
+   "MFD"
+  ]
+ },
+ {
+  "key": "views.cockpit.mirrors",
+  "group": "Cockpit",
+  "name": "Mirrors",
+  "what": "Working mirrors.",
+  "tip": "Every mirror draws the world again. You can also switch them in flight with M.",
+  "impact": [
+   3,
+   2,
+   1
+  ],
+  "rec": [
+   false,
+   false,
+   false,
+   true,
+   true
+  ],
+  "options": [
+   [
+    false,
+    "Off"
+   ],
+   [
+    true,
+    "On"
+   ]
+  ],
+  "range": null,
+  "vr": false,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "views.cockpit.mirrorsResolution",
+  "group": "Cockpit",
+  "name": "Mirror resolution",
+  "what": "Sharpness of the mirrors.",
+  "tip": "512 is enough.",
+  "impact": [
+   1,
+   0,
+   0
+  ],
+  "rec": [
+   0,
+   0,
+   1,
+   1,
+   1
+  ],
+  "options": [
+   [
+    0,
+    "256"
+   ],
+   [
+    1,
+    "512"
+   ],
+   [
+    3,
+    "1024"
+   ]
+  ],
+  "range": null,
+  "vr": 0,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "views.cockpit.mirrorsEveryFrame",
+  "group": "Cockpit",
+  "name": "Update mirrors every frame",
+  "what": "Refreshes the mirrors every frame.",
+  "tip": "Leave it off.",
+  "impact": [
+   2,
+   2,
+   0
+  ],
+  "rec": [
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "options": [
+   [
+    false,
+    "Off"
+   ],
+   [
+    true,
+    "On"
+   ]
+  ],
+  "range": null,
+  "vr": false,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "views.cockpit.reflections",
+  "group": "Cockpit",
+  "name": "Instrument glass reflections",
+  "what": "Reflections on the glass of the gauges.",
+  "tip": "Small cost.",
+  "impact": [
+   1,
+   0,
+   0
+  ],
+  "rec": [
+   false,
+   true,
+   true,
+   true,
+   true
+  ],
+  "options": [
+   [
+    false,
+    "Off"
+   ],
+   [
+    true,
+    "On"
+   ]
+  ],
+  "range": null,
+  "vr": false,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "graphics.sync",
+  "group": "Screen",
+  "name": "VSync",
+  "what": "Stops the picture tearing by waiting for your screen.",
+  "tip": "Adds a little delay. Off if you have a G-Sync or FreeSync screen, and always off in VR.",
+  "impact": [
+   0,
+   0,
+   0
+  ],
+  "rec": null,
+  "options": [
+   [
+    false,
+    "Off"
+   ],
+   [
+    true,
+    "On"
+   ]
+  ],
+  "range": null,
+  "vr": false,
+  "img": null,
+  "terms": [
+   "VSync"
+  ]
+ },
+ {
+  "key": "graphics.maxFPS",
+  "group": "Screen",
+  "name": "Frame rate limit",
+  "what": "DCS will not go faster than this.",
+  "tip": "A steady 60 feels better than a jumpy 60 to 110. In VR leave it above the speed of your headset.",
+  "impact": [
+   0,
+   0,
+   0
+  ],
+  "rec": null,
+  "options": null,
+  "range": [
+   30,
+   300,
+   5
+  ],
+  "vr": null,
+  "img": null,
+  "terms": [
+   "FPS"
+  ]
+ },
+ {
+  "key": "graphics.scaleGui",
+  "group": "Screen",
+  "name": "Menu size",
+  "what": "Size of menus and messages.",
+  "tip": "Handy on a 4K screen.",
+  "impact": [
+   0,
+   0,
+   0
+  ],
+  "rec": null,
+  "options": [
+   [
+    1,
+    "1"
+   ],
+   [
+    1.25,
+    "1.25"
+   ],
+   [
+    1.5,
+    "1.5"
+   ],
+   [
+    1.75,
+    "1.75"
+   ],
+   [
+    2,
+    "2"
+   ]
+  ],
+  "range": null,
+  "vr": null,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "graphics.defaultFOV",
+  "group": "Screen",
+  "name": "Default field of view",
+  "what": "How wide you look at the start.",
+  "tip": "Smaller is zoomed in. Around 78 suits one screen, wider for ultrawide. Not used in VR.",
+  "impact": [
+   0,
+   0,
+   0
+  ],
+  "rec": null,
+  "options": null,
+  "range": [
+   30,
+   140,
+   1
+  ],
+  "vr": null,
+  "img": null,
+  "terms": [
+   "FOV"
+  ]
+ },
+ {
+  "key": "graphics.outputGamma",
+  "group": "Screen",
+  "name": "Gamma",
+  "what": "Brightness of the dark parts.",
+  "tip": "2.2 is normal. Go lower if nights are too bright.",
+  "impact": [
+   0,
+   0,
+   0
+  ],
+  "rec": null,
+  "options": null,
+  "range": [
+   1,
+   3.5,
+   0.1
+  ],
+  "vr": null,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "VR.pixel_density",
+  "group": "VR",
+  "name": "Pixel density",
+  "what": "Multiplies the resolution of the headset.",
+  "tip": "The most expensive slider in VR. Leave it at 1 and set the resolution in your headset software instead.",
+  "impact": [
+   3,
+   0,
+   2
+  ],
+  "rec": null,
+  "options": null,
+  "range": [
+   0.5,
+   2.5,
+   0.05
+  ],
+  "vr": 1,
+  "img": null,
+  "terms": [
+   "PD"
+  ]
+ },
+ {
+  "key": "VR.openxr_quadView",
+  "group": "VR",
+  "name": "Quad views",
+  "what": "Draws the middle of the view sharp and the edges rough.",
+  "tip": "Can be a big gain with sharp headsets. Your headset must support it.",
+  "impact": [
+   -3,
+   1,
+   0
+  ],
+  "rec": null,
+  "options": [
+   [
+    false,
+    "Off"
+   ],
+   [
+    true,
+    "On"
+   ]
+  ],
+  "range": null,
+  "vr": null,
+  "img": null,
+  "terms": [
+   "Quad views"
+  ]
+ },
+ {
+  "key": "VR.openxr_eyeGaze",
+  "group": "VR",
+  "name": "Follow my eyes",
+  "what": "The sharp part follows where you look.",
+  "tip": "Only for headsets with eye tracking, together with Quad views.",
+  "impact": [
+   -2,
+   0,
+   0
+  ],
+  "rec": null,
+  "options": [
+   [
+    false,
+    "Off"
+   ],
+   [
+    true,
+    "On"
+   ]
+  ],
+  "range": null,
+  "vr": null,
+  "img": null,
+  "terms": [
+   "Quad views"
+  ]
+ },
+ {
+  "key": "VR.enableHMDMask",
+  "group": "VR",
+  "name": "Hide unseen edges",
+  "what": "Skips the corners you cannot see through the lenses.",
+  "tip": "Leave it on.",
+  "impact": [
+   1,
+   0,
+   0
+  ],
+  "rec": null,
+  "options": [
+   [
+    false,
+    "Off"
+   ],
+   [
+    true,
+    "On"
+   ]
+  ],
+  "range": null,
+  "vr": true,
+  "img": null,
+  "terms": []
+ },
+ {
+  "key": "VR.bloom",
+  "group": "VR",
+  "name": "Bloom in VR",
+  "what": "Glow around bright lights.",
+  "tip": "Turn it off if lights look smeared.",
+  "impact": [
+   1,
+   0,
+   0
+  ],
+  "rec": null,
+  "options": [
+   [
+    false,
+    "Off"
+   ],
+   [
+    true,
+    "On"
+   ]
+  ],
+  "range": null,
+  "vr": false,
+  "img": null,
+  "terms": []
+ }
+]
