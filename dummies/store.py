@@ -130,7 +130,7 @@ def hardware():
 
 
 DEFAULT = {"version": 1, "first_run_done": False, "levers": None, "axes": {}, "flip_throttle_heli": False,
-           "modules": {}, "known": [], "auto_new": True, "display": "monitor", "screen": None, "headset": "", "headset_hz": 0, "headset_own": None, "goal": "balanced", "install": "", "saved": ""}
+           "modules": {}, "known": [], "auto_new": True, "auto_update": True, "display": "monitor", "screen": None, "headset": "", "headset_hz": 0, "headset_own": None, "goal": "balanced", "install": "", "saved": ""}
 
 
 class Store:

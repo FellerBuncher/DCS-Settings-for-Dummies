@@ -285,7 +285,7 @@ function buttonsPage() {
 function home() {
   const p = S.profile, n = Object.values(p.axes).filter(Boolean).length;
   const card = (t, s, b, to) => h('div.card.row', {}, h('div.grow', {}, h('h3', {}, t), h('span', {}, s)), h('button', {onclick: () => go(to)}, b));
-  return [h('h1', {}, 'Ready when you are'), !S.install && h('div.card.tip.row', {}, h('span.grow', {}, 'DCS was not found on this PC. You can look around, but aircraft need a DCS folder.'), h('button', {onclick: () => go('setup')}, 'Pick the folder')),
+  return [h('div.hello', {}, h('img', {src: 'logo.png', alt: 'Group logo'}), h('h1', {}, 'Ready when you are')), !S.install && h('div.card.tip.row', {}, h('span.grow', {}, 'DCS was not found on this PC. You can look around, but aircraft need a DCS folder.'), h('button', {onclick: () => go('setup')}, 'Pick the folder')),
     card('Graphics', !S.values ? S.options_error : S.doctor.length ? `${S.doctor.length} thing${S.doctor.length > 1 ? 's' : ''} worth fixing.` : 'No obvious problems.', 'Open graphics', 'graphics'),
     card('Controls', n ? `${n} axes set.` : 'Your axes are not set yet.', 'Open controls', 'controls'), card('Words', 'DLSS, MSAA, TDC and the rest, in plain words with pictures.', 'Look them up', 'words'),
     h('h2', {}, 'Good habits'), h('ul', {}, ['Close DCS before you save. It overwrites these files when it exits.', 'Change one thing, fly the same mission, then change the next.', 'Press Right Ctrl + Pause in DCS to see your frame rate.', 'Update DCS, then test before you change settings. An update can slow things down by itself.', 'After a big update, the first flight can stutter while DCS rebuilds its shaders. Fly a few minutes before you judge.'].map(t => h('li', {}, t)))];
@@ -305,8 +305,9 @@ function setup() {
   return [h('h1', {}, 'Setup'), h('h2', {}, 'Which levers do you have?'), leverQuestion(), h('h2', {}, 'What do you look at?'), displayPicker(), h('h2', {}, 'New aircraft'),
     h('label.card.row', {}, h('input', {type: 'checkbox', checked: p.auto_new, onchange: run(e => save({auto_new: e.target.checked}))}), h('span.grow', {}, h('b', {}, 'Set up new aircraft by itself'), h('div.small.soft', {}, 'Runs when this tool starts. If you have both levers, it asks which one to use. It never touches aircraft you set up yourself.'))),
     h('h2', {}, 'Folders'), folder('install', 'DCS World', S.install, S.installs, 'The folder with Mods and Scripts in it.'), folder('saved', 'Your DCS settings', S.saved, S.saves, 'Usually Saved Games\\DCS.'),
+    h('h2', {}, 'Updates'), updates(),
     h('h2', {}, 'Move to another PC'), h('p', {}, 'Your choices are in one file: ', h('code', {}, S.home + '\\profile.json'), '. Copy it to the same place on the other PC. If joysticks get a new ID there, Controls offers to link them again.'),
-    h('button', {onclick: () => { wizard = 1; render(); }}, 'Run the first questions again'), h('p.small.soft.gap', {}, 'Version ' + S.version)];
+    h('button', {onclick: () => { wizard = 1; render(); }}, 'Run the first questions again')];
 }
 function first() {
   const step = (n, title, text, body, back) => [h('p.soft', {}, `Step ${n} of 3`), h('h1', {}, title), h('p', {}, text), body, h('div.row.gap', {}, back && h('button', {onclick: () => { wizard--; render(); }}, 'Back'))];
@@ -318,11 +319,22 @@ function first() {
     h('button.main', {onclick: run(async () => { await save({first_run_done: true}); wizard = 0; mods = null; S = await api('state'); go('home'); if (S.install) { await loadMods(); banner(); } })}, 'Done')), true);
 }
 
+async function restart() {
+  if (Object.keys(dirty).length && !confirm('Your graphics changes are not saved. Restart anyway?')) return;
+  await api('restart', {}); document.body.replaceChildren(h('main', {}, h('h1', {}, 'Restarting'), h('p', {}, 'The new version opens in a new tab. You can close this one.')));
+}
+function updates() {
+  const u = S.update, words = {idle: '', checking: 'Looking for a new version…', downloading: `Downloading version ${u.new}…`, current: 'You have the newest version.', ready: `Version ${u.new} is in place. Restart the tool to use it.`, failed: `Could not update: ${u.error}. This version keeps working.`};
+  if (!u.can) return h('div.card', {}, 'You run the tool from its code or as a demo, so it does not update itself. The exe does.');
+  return h('div.card', {}, h('label.row', {}, h('input', {type: 'checkbox', checked: S.profile.auto_update, onchange: run(e => save({auto_update: e.target.checked}))}), h('span.grow', {}, h('b', {}, 'Update by itself'), h('div.small.soft', {}, 'Looks on GitHub each time the tool starts. Nothing about you or your PC is sent along.'))),
+    h('div.row.gap', {}, h('span.grow', {}, `Version ${S.version}. ${words[u.state]}`), u.state === 'ready' ? h('button.main', {onclick: run(restart)}, 'Restart now') : h('button', {onclick: run(async () => { S.update = await api('check', {}); render(true); })}, 'Check now')));
+}
 const TABS = [['home', 'Start', home], ['graphics', 'Graphics', graphics], ['controls', 'Controls', controls], ['words', 'Words', words], ['backups', 'Backups', backups], ['setup', 'Setup', setup]];
 function go(t) { tab = t; render(); }
 function banner() {
   const p = S.profile, b = $('#banner'), fresh = (mods || []).filter(m => m.new && !m.error && m.has_axes);
   b.replaceChildren(...[S.demo && h('div', {}, 'Demo: pretend aircraft and joysticks. Nothing real is changed.'), S.running && h('div', {}, 'DCS is running. Close it before you save. ', h('button', {onclick: run(async () => { S = await api('state'); render(true); })}, 'Check again')), S.note && h('div', {}, S.note),
+    S.update.state === 'ready' && h('div', {}, `Version ${S.update.new} is in place. It starts next time, or `, h('button', {onclick: run(restart)}, 'Restart now')),
     !wizard && p.auto_new && p.levers === 'both' && fresh.length > 0 && Object.values(p.axes).some(Boolean) && h('div', {}, `New aircraft: ${fresh.map(m => m.name).join(', ')}. Choose collective, throttle or both. `, h('button', {onclick: () => go('controls')}, 'Choose'), ' ', h('button', {onclick: run(async () => { await api('seen', {modules: fresh.map(m => m.name)}); fresh.forEach(m => m.new = false); render(true); })}, 'Not now'))].filter(Boolean));
 }
 function render(stay) {
@@ -336,6 +348,7 @@ function render(stay) {
 $('#quit').addEventListener('click', run(async () => { if (Object.keys(dirty).length && !confirm('Your graphics changes are not saved. Quit anyway?')) return; await api('quit', {}); document.body.replaceChildren(h('main', {}, h('h1', {}, 'Closed'), h('p', {}, 'You can close this page.'))); }));
 setInterval(() => api('backups').catch(() => {}), 60000);       // tells the tool this page is still open
 (async () => {
+  setTimeout(async function look() { try { const u = await api('update'); if (S && u.state !== S.update.state) { S.update = u; if (u.state === 'ready') banner(); } if (/idle|checking|downloading/.test(u.state) && u.can && S.profile.auto_update) setTimeout(look, 3000); } catch { /* the page says so elsewhere */ } }, 3000);
   try { S = await api('state'); wizard = S.profile.first_run_done ? 0 : 1; render(); if (S.install && !wizard) { await loadMods(); banner(); } }
   catch (e) { $('#main').replaceChildren(h('h1', {}, 'Could not start'), h('p', {}, e.message)); }
 })();

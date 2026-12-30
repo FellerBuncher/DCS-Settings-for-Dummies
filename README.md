@@ -1,3 +1,5 @@
+<img src="dummies/web/logo.png" width="160" align="right" alt="Group logo">
+
 # DCS Settings for Dummies
 
 A small Windows tool that sets up graphics and controls for DCS World, and explains what everything means.
@@ -34,7 +36,12 @@ A small Windows tool that sets up graphics and controls for DCS World, and expla
 
 1. Download `DCS-Settings-for-Dummies.exe` from [Releases](../../releases).
 2. Close DCS.
-3. Run it. A page opens in your browser. It runs only on your own PC and sends nothing to the internet.
+3. Run it and choose **Yes** to install. You get a shortcut on the desktop and in the Start menu. No administrator rights needed. Choose **No** to run it once without installing.
+4. A page opens in your browser. It runs only on your own PC.
+
+**Updates:** each time it starts, the exe looks on GitHub for a new version, checks the download and puts it in place. Nothing about you or your PC is sent along. You can switch this off under Setup.
+
+**Remove it:** Windows Settings, Apps, DCS Settings for Dummies. Your settings and backups stay.
 
 Windows may warn you, because the file is not signed. If you would rather not run the exe, install [Python](https://www.python.org/downloads/) 3.10 or newer, download the code and double-click `Start.bat`. Nothing else needs installing.
 
@@ -55,6 +62,7 @@ Not right? Open **Backups** and go back.
 |---|---|
 | Graphics | `Saved Games\DCS\Config\options.lua` |
 | Controls | `Saved Games\DCS\Config\Input\<aircraft>\joystick\*.diff.lua` |
+| The tool itself | `%LOCALAPPDATA%\Programs\DCS Settings for Dummies` |
 | Your choices and backups | `Saved Games\DCS Settings for Dummies` |
 
 It never changes the DCS program folder, and it refuses to save while DCS is running.
@@ -78,6 +86,8 @@ python tools/render_examples.py       redraw the example pictures
 ```
 
 `dummies/lua.py` is a small, closed-off Lua interpreter. It reads each aircraft's own control files, so new aircraft work without an update of this tool.
+
+To release: raise `VERSION` in `dummies/app.py`, commit, and push a tag such as `v0.3.0`. GitHub tests, builds and publishes it, and everyone's copy updates itself.
 
 ## Thanks
 

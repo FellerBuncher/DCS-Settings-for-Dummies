@@ -1,9 +1,10 @@
+import hashlib
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from dummies import advice, bindings, demo, options, view
+from dummies import advice, bindings, demo, options, selfsetup, view
 from dummies.app import App
 from dummies.devices import FakeDevices
 from dummies.lua import Lua, LuaError, dump, load_data
@@ -275,6 +276,51 @@ class OptionTests(Base):
                 self.assertTrue((img / f"{n}.webp").is_file(), n)
 
 
+class UpdateTests(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.exe = Path(self.t.name) / selfsetup.EXE
+        self.exe.write_bytes(b"MZ old")
+        self.new = b"MZ new"
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def go(self, tag="v9.0.0", digest=None, url=None, version="0.3.0", data=None, **extra):
+        asset = {"name": selfsetup.EXE, "browser_download_url": url or selfsetup.FILES + tag + "/" + selfsetup.EXE,
+                 "digest": digest or "sha256:" + hashlib.sha256(self.new).hexdigest()}
+        rel = json.dumps({"tag_name": tag, "assets": [asset], **extra}).encode()
+        u = selfsetup.Updater(version, self.exe, lambda a, limit: rel if a == selfsetup.API else data or self.new)
+        u.run()
+        return u.state, self.exe.read_bytes(), sorted(p.name for p in Path(self.t.name).iterdir())
+
+    def test_update(self):
+        self.assertEqual(self.go(), ("ready", b"MZ new", [selfsetup.EXE, selfsetup.EXE + ".old"]))
+
+    def test_nothing_to_do(self):
+        for kw in ({"tag": "v0.3.0"}, {"tag": "v0.2.9"}, {"tag": "nightly"}, {"prerelease": True}, {"assets": []}):
+            self.assertEqual(self.go(**kw), ("current", b"MZ old", [selfsetup.EXE]), kw)
+        self.assertEqual(self.go(tag="v0.10.0", version="0.9.0")[0], "ready")
+
+    def test_bad_downloads_are_refused(self):
+        page = b"<html>"
+        for kw in ({"data": b"MZ tampered"}, {"digest": "none"}, {"url": "https://evil.example/x.exe"},
+                   {"data": page, "digest": "sha256:" + hashlib.sha256(page).hexdigest()}):
+            self.assertEqual(self.go(**kw), ("failed", b"MZ old", [selfsetup.EXE]), kw)
+
+    def test_no_internet(self):
+        def down(*a):
+            raise OSError("offline")
+        u = selfsetup.Updater("0.3.0", self.exe, down)
+        u.run()
+        self.assertEqual((u.state, self.exe.read_bytes()), ("failed", b"MZ old"))
+
+    def test_failed_swap_puts_the_old_one_back(self):
+        with self.assertRaises(OSError):
+            selfsetup.swap_in(Path(self.t.name) / "missing.tmp", self.exe)
+        self.assertEqual(self.exe.read_bytes(), b"MZ old")
+
+
 class ServerTests(Base):
     def test_only_this_page_gets_in(self):
         import http.client
@@ -303,6 +349,7 @@ class ServerTests(Base):
             self.assertEqual(ask("GET", "/..%2fapp.py")[0], 404)
             self.assertEqual(ask("GET", "/shots/..%2fprofile.json")[0], 404)
             self.assertEqual(ask("POST", "/api/shot?key=graphics.shadows&slot=a", b"MZ evil", **t)[0], 400)
+            self.assertEqual(ask("POST", "/api/restart", "{}", **t)[0], 404)      # nothing to restart for
             self.assertEqual(ask("GET", "/")[0], 200)
         finally:
             srv.shutdown()

@@ -13,13 +13,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import advice, bindings, demo, options, view
+from . import advice, bindings, demo, options, selfsetup, view
 from .devices import Devices, FakeDevices, names_from_dcs
 from .lua import LuaError, dump, load_data
 from .modules import find_modules, load_profile, read, safe_unit, template_name
 from .store import APP, DEFAULT, Refused, Store, dcs_running, hardware
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 WEB = Path(__file__).parent / "web"
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml"}
@@ -31,6 +31,9 @@ class App:
     def __init__(self, store, devices, hw=None):
         self.store, self.devices, self.hw = store, devices, hw or hardware()
         self.cache = {}
+        self.updater = selfsetup.Updater(VERSION, None)
+        if store.demo:
+            self.updater.target = None       # the demo changes nothing, itself included
 
     # -- modules
 
@@ -164,7 +167,7 @@ class App:
         s = self.store
         out = {"version": VERSION, "demo": s.demo, "profile": s.profile, "hardware": self.hw, "note": s.note,
                "install": str(s.install or ""), "installs": [str(p) for p in s.installs],
-               "saved": str(s.saved or ""), "saves": [str(p) for p in s.saves], "home": str(s.home),
+               "saved": str(s.saved or ""), "saves": [str(p) for p in s.saves], "home": str(s.home), "update": self.updater.info(),
                "running": not s.demo and dcs_running(), "settings": options.SETTINGS, "values": None, "options_error": None,
                "glossary": json.loads((options.DATA / "glossary.json").read_text("utf8")), "doctor": [], "recommend": {}}
         size = None
@@ -300,6 +303,14 @@ class App:
     def api_backups(self, q):
         return {"backups": self.store.backups()}
 
+    def api_update(self, q):
+        return self.updater.info()
+
+    def api_check(self, b):
+        """Look for a new version now."""
+        self.updater.run()
+        return self.updater.info()
+
     def api_restore(self, b):
         self.store.restore(b["id"])
         return self.state()
@@ -312,6 +323,7 @@ def diff_text(d):
 
 class Handler(BaseHTTPRequestHandler):
     app = token = None
+    restart = False
     last = time.time()
     protocol_version = "HTTP/1.1"
 
@@ -354,7 +366,7 @@ class Handler(BaseHTTPRequestHandler):
             fn = getattr(self.app, "api_" + path[5:], None)
             if not secrets.compare_digest(self.headers.get("X-Token", ""), self.token):
                 return self.send(403, b'{"error":"Open the tool again from its own window."}')
-            if path[5:] not in ("state", "modules", "devices", "module", "backups"):
+            if path[5:] not in ("state", "modules", "devices", "module", "backups", "update"):
                 return self.send(404, b'{"error":"Not found"}')
             return self.reply(fn, q)
         if path.startswith("/shots/"):
@@ -379,9 +391,13 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/quit":
             self.send(200, b"{}")
             threading.Thread(target=self.server.shutdown, daemon=True).start()
+        elif path == "/api/restart" and self.app.updater.state == "ready":
+            self.send(200, b"{}")
+            Handler.restart = True
+            threading.Thread(target=self.server.shutdown, daemon=True).start()
         elif path == "/api/shot":
             self.reply(self.shot, body)
-        elif path in ("/api/profile", "/api/setup", "/api/options", "/api/preview", "/api/apply", "/api/seen", "/api/button", "/api/restore"):
+        elif path in ("/api/profile", "/api/setup", "/api/options", "/api/preview", "/api/apply", "/api/seen", "/api/button", "/api/restore", "/api/check"):
             self.reply(lambda b: getattr(self.app, "api_" + path[5:])(json.loads(b)), body)
         else:
             self.send(404, b'{"error":"Not found"}')
@@ -401,13 +417,36 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=APP)
+    ap = argparse.ArgumentParser(description=APP, allow_abbrev=False)
     ap.add_argument("--demo", action="store_true", help="try it with pretend aircraft and joysticks; touches nothing real")
     ap.add_argument("--install", help="DCS World folder")
     ap.add_argument("--saved", help=r"settings folder, usually Saved Games\DCS")
     ap.add_argument("--port", type=int, default=0)
     ap.add_argument("--no-browser", action="store_true")
+    ap.add_argument("--install-app", action="store_true", help="install the exe for this user without asking, then stop")
+    ap.add_argument("--uninstall", action="store_true", help="remove the installed exe")
+    ap.add_argument("--quiet", action="store_true", help="with --uninstall: do not ask")
+    ap.add_argument("--update-now", action="store_true", help="update the exe from GitHub, then stop")
+    ap.add_argument("--restarted", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args()
+    if selfsetup.FROZEN:
+        if a.uninstall:
+            return selfsetup.uninstall(a.quiet)
+        if a.install_app:
+            return selfsetup.install(VERSION)
+        if a.update_now:
+            u = selfsetup.Updater(VERSION)
+            u.run()
+            sys.exit(0 if u.state in ("ready", "current") else 1)
+        if selfsetup.installed():
+            try:
+                selfsetup.register(VERSION)
+            except OSError:
+                pass
+        elif len(sys.argv) == 1 and selfsetup.first_choice(VERSION):
+            return
+    elif a.uninstall or a.install_app or a.update_now:
+        sys.exit("That only works with the exe.")
     tmp = None
     if a.demo:
         tmp = tempfile.TemporaryDirectory(prefix="dcs-dummies-demo-")
@@ -435,6 +474,10 @@ def main():
         while time.time() - Handler.last < 300:
             time.sleep(10)
         srv.shutdown()
+    if selfsetup.FROZEN:
+        selfsetup.clean()
+    if app.updater.target and app.store.profile["auto_update"]:
+        threading.Thread(target=app.updater.run, daemon=True).start()
     if not a.no_browser:
         threading.Thread(target=watchdog, daemon=True).start()
         webbrowser.open(url)
@@ -442,5 +485,8 @@ def main():
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
+    if Handler.restart:
+        srv.server_close()
+        selfsetup.start(app.updater.target, "--restarted")
     if tmp:
         tmp.cleanup()

@@ -41,3 +41,5 @@ details>summary{cursor:pointer;padding:4px 0}.cmds{margin:8px 0 0;padding:0;list
 .p1{color:var(--acc);font-weight:600}
 @media(max-width:720px){.set{grid-template-columns:1fr}header{flex-wrap:wrap;gap:8px;padding:8px 14px}main{padding:16px 14px 120px}}
 .cmp img{transform-origin:61% 53%}.cmp.zoom img{transform:scale(3)}.cmp.zoom .top{clip-path:inset(0 calc(100% - (61% + (var(--x,50%) - 61%)/3)) 0 0)}
+header img{margin-right:-8px}
+.hello{display:flex;gap:20px;align-items:center;margin-bottom:16px}.hello img{width:112px;height:112px}

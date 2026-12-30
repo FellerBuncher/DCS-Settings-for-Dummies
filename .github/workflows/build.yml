@@ -20,37 +20,89 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest -v
   exe:
-    needs: test
     runs-on: windows-latest
-    permissions:
-      contents: write
+    strategy:
+      matrix:
+        # 'old' pretends to be version 0.0.1, to try updating from the live release
+        kind: [release, old]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
       - run: pip install pyinstaller==6.*
+      - name: Check that the tag and the version agree
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: grep -q "^VERSION = \"${GITHUB_REF_NAME#v}\"" dummies/app.py
+      - if: matrix.kind == 'old'
+        shell: bash
+        run: sed -i 's/^VERSION = .*/VERSION = "0.0.1"/' dummies/app.py
       - run: >
-          pyinstaller --onefile --windowed --name DCS-Settings-for-Dummies
+          pyinstaller --onefile --windowed --name DCS-Settings-for-Dummies --icon packaging/icon.ico
           --add-data "dummies/web;dummies/web" --add-data "dummies/data;dummies/data"
           DCS-Settings-for-Dummies.py
-      - name: Check that the exe starts and answers
+      - name: Install, start, and remove
+        if: matrix.kind == 'release'
         shell: pwsh
         run: |
-          $p = Start-Process dist/DCS-Settings-for-Dummies.exe -ArgumentList '--demo','--no-browser','--port','8799' -PassThru
+          $ErrorActionPreference = 'Stop'
+          $dir = "$env:LOCALAPPDATA\Programs\DCS Settings for Dummies"
+          $exe = "$dir\DCS-Settings-for-Dummies.exe"
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\DCSSettingsForDummies'
+          $links = 'Programs', 'Desktop' | ForEach-Object { Join-Path ([Environment]::GetFolderPath($_)) 'DCS Settings for Dummies.lnk' }
+          foreach ($n in 1..2) {   # the second time installs over the first
+            $p = Start-Process dist/DCS-Settings-for-Dummies.exe -ArgumentList '--install-app' -PassThru -Wait
+            if ($p.ExitCode) { throw "Installing failed: $($p.ExitCode)" }
+          }
+          foreach ($f in @($exe, $key) + $links) { if (-not (Test-Path $f)) { throw "Missing after installing: $f" } }
+          Start-Process $exe -ArgumentList '--demo', '--no-browser', '--port', '8799'
           $ok = $false
           foreach ($i in 1..30) {
             Start-Sleep 1
-            try { if ((Invoke-WebRequest http://127.0.0.1:8799/ -UseBasicParsing).Content -match 'for Dummies' -and
-                      (Invoke-WebRequest http://127.0.0.1:8799/img/native.webp -UseBasicParsing).StatusCode -eq 200) { $ok = $true; break } } catch {}
+            try { if ((Invoke-WebRequest http://127.0.0.1:8799/).Content -match 'for Dummies' -and
+                      (Invoke-WebRequest http://127.0.0.1:8799/logo.png).StatusCode -eq 200) { $ok = $true; break } } catch {}
           }
-          Stop-Process -Name DCS-Settings-for-Dummies -Force
           if (-not $ok) { throw 'The exe did not answer' }
-      - uses: actions/upload-artifact@v4
+          Stop-Process -Name DCS-Settings-for-Dummies -Force
+          Start-Sleep 2
+          Start-Process $exe -ArgumentList '--uninstall', '--quiet' -Wait
+          foreach ($i in 1..30) { if (Test-Path $dir) { Start-Sleep 1 } }
+          foreach ($f in @($dir, $key) + $links) { if (Test-Path $f) { throw "Left behind after removing: $f" } }
+      - name: Update from the live release
+        if: matrix.kind == 'old'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = 'dist/DCS-Settings-for-Dummies.exe'
+          $want = (gh api repos/${{ github.repository }}/releases/latest | ConvertFrom-Json).assets.Where({ $_.name -like '*.exe' })[0].digest
+          foreach ($try in 1..3) {   # GitHub limits anonymous questions from shared computers
+            $p = Start-Process $exe -ArgumentList '--update-now' -PassThru -Wait
+            if ($p.ExitCode -eq 0) { break }
+            Start-Sleep 20
+          }
+          $got = 'sha256:' + (Get-FileHash $exe).Hash.ToLower()
+          if ($got -ne $want) { throw "After updating: $got, but the release is $want" }
+      - if: matrix.kind == 'release'
+        uses: actions/upload-artifact@v4
         with:
           name: DCS-Settings-for-Dummies
           path: dist/*.exe
-      - if: startsWith(github.ref, 'refs/tags/v')
-        env:
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, exe]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: DCS-Settings-for-Dummies
+      - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create ${{ github.ref_name }} dist/DCS-Settings-for-Dummies.exe --title "${{ github.ref_name }}" --notes "Download the exe and run it. See the README for what has been tested."
+        run: >
+          gh release create ${{ github.ref_name }} DCS-Settings-for-Dummies.exe --repo ${{ github.repository }}
+          --title "${{ github.ref_name }}"
+          --notes "Download the exe and run it. It installs itself and stays up to date. See the README for what has been tested."
