@@ -3,6 +3,7 @@ import json
 import math
 from pathlib import Path
 
+from . import view as V
 from .lua import dump, load_data
 from .modules import read
 from .store import Refused
@@ -33,7 +34,13 @@ def pick(o, key):
 
 
 def values(o):
-    return {s["key"]: pick(o, s["key"]) for s in SETTINGS}
+    return {**{s["key"]: pick(o, s["key"]) for s in SETTINGS}, "VR.enable": pick(o, "VR.enable")}
+
+
+def dcs_size(o):
+    g = o.get("graphics") or {}
+    w, h = g.get("width"), g.get("height")
+    return (int(w), int(h)) if isinstance(w, (int, float)) and isinstance(h, (int, float)) and w >= 640 and h >= 480 else None
 
 
 def check(key, v):
@@ -63,19 +70,14 @@ def changed_text(saved, changes):
     return text.replace("\n", "\r\n") if b"\r\n" in src else text
 
 
-def tier(hw):
-    v = hw.get("vram") or 0
-    return 0 if v < 6 else 1 if v < 10 else 2 if v < 16 else 3
-
-
-def recommend(hw, goal, display):
+def recommend(hw, goal, view):
     """{key: value}. A sensible start, not a benchmark."""
-    vr, t, rtx = display == "vr", tier(hw), "RTX" in hw.get("gpu", "").upper()
-    # weakest..best looking. VR draws two big pictures, so it starts a step lower.
-    step = max(0, min(4, t + GOALS[goal] - (1 if vr else 0)))
-    pixels = (hw.get("width") or 1920) * (hw.get("height") or 1080)
-    if not vr and pixels > 6_000_000:          # 4K
-        step = max(0, step - 1)
+    vr, rtx = view["kind"] == "vr", "RTX" in hw.get("gpu", "").upper()
+    room = V.headroom(view, goal)
+    helped = V.headroom(view, goal, .6)            # with upscaling
+    native = not vr and goal != "smooth" and room >= 65
+    step = sum((room if native else helped) >= x for x in (20, 40, 65, 100))
+    step = max(0, min(4, step + GOALS[goal]))
     out = {}
     for s in SETTINGS:
         if s["group"] == "VR" and not vr:
@@ -95,28 +97,30 @@ def recommend(hw, goal, display):
                 r = min(r, s["vr"])
         if r is not None:
             out[s["key"]] = r
-    v = hw.get("vram") or 0
-    out["graphics.textures"] = 0 if v < 8 else 1 if v < 12 or (vr and v < 16) else 2
-    out["graphics.terrainTextures"] = "max" if v >= (16 if vr else 12) else "min"
+    v, big = hw.get("vram") or 0, view["mp"] > 8
+    out["graphics.textures"] = 0 if v < 8 else 1 if v < 12 or (big and v < 16) else 2
+    out["graphics.terrainTextures"] = "max" if v >= (16 if big else 12) else "min"
     out["graphics.preloadRadius"] = 60000 if (hw.get("ram") or 0) < 30 else 150000
-    if rtx:
-        native = goal == "pretty" and t >= 2 and not vr and pixels < 6_000_000
-        out["graphics.Upscaling"], out["graphics.AA"] = ("OFF", "DLAA") if native else ("DLSS", "OFF")
-        out["graphics.DLSS_PerfQuality"] = 1 if goal != "smooth" or t >= 2 else 2
-        if native:
-            out["graphics.Sharpening"] = 0
-    elif step <= 1 or vr:
-        out["graphics.Upscaling"], out["graphics.AA"] = "FSR", "TAA"
-    else:
-        out["graphics.Upscaling"], out["graphics.AA"] = "OFF", "MSAA"
+    if not vr:
+        # head tracking: a limit you can hold. Otherwise: no more than the screen can show.
+        out["graphics.maxFPS"] = int(max(30, min(300, 5 * round((V.target_fps(view, goal) if view["kind"] == "track" else view["hz"]) / 5))))
+    if native:
+        out["graphics.Upscaling"], out["graphics.AA"] = "OFF", "DLAA" if rtx else "MSAA"
         out["graphics.Sharpening"] = 0
+        out["graphics.MSAA"] = 1
+    elif rtx:
+        out["graphics.Upscaling"], out["graphics.AA"] = "DLSS", "OFF"
+        # a small picture blown up from few pixels looks poor, so only go down on sharp displays
+        out["graphics.DLSS_PerfQuality"] = 1 if view["mp"] < 3.5 or helped >= 40 else 2 if helped >= 20 or view["mp"] < 8 else 3
+    else:
+        out["graphics.Upscaling"], out["graphics.AA"] = "FSR", "TAA"
     return out
 
 
-def doctor(vals, hw, display):
+def doctor(vals, hw, view):
     """Combinations that waste speed or spoil the picture."""
-    g = {k.split(".")[-1]: v for k, v in vals.items()}
-    out = []
+    g = {"enable": None, **{k.split(".")[-1]: v for k, v in vals.items()}}
+    out, display = [], view["kind"]
 
     def tip(level, title, text, fix=None):
         out.append({"level": level, "title": title, "text": text, "fix": fix})
@@ -125,7 +129,7 @@ def doctor(vals, hw, display):
     if (g["Upscaling"] == "DLSS" or g["AA"] == "DLAA") and hw.get("gpu") and "RTX" not in hw["gpu"].upper():
         tip("warn", "DLSS needs an RTX card", f"This PC has a {hw['gpu']}. Use FSR instead.",
             {"graphics.Upscaling": "FSR", **({"graphics.AA": "TAA"} if g["AA"] == "DLAA" else {})})
-    if g["AA"] == "MSAA" and g["MSAA"] == 2 and (display == "vr" or tier(hw) < 3):
+    if g["AA"] == "MSAA" and g["MSAA"] == 2 and (display == "vr" or V.headroom(view, "balanced") < 100):
         tip("warn", "MSAA 4x is very heavy", "2x looks nearly the same and is a lot faster.", {"graphics.MSAA": 1})
     v = hw.get("vram") or 0
     if g["textures"] == 2 and 0 < v < 12:
@@ -143,6 +147,14 @@ def doctor(vals, hw, display):
     if display == "vr" and any(g[k] for k in ("SSAO", "SSLR", "DOF", "motionBlur")):
         tip("warn", "Screen effects in VR", "These cost a lot in VR and can look different in each eye.",
             {"graphics." + k: 0 for k in ("SSAO", "SSLR", "DOF", "motionBlur") if g[k]})
+    if display == "track" and (g["DOF"] or g["motionBlur"]):
+        tip("warn", "Blur while you look around", "Depth of field and motion blur smear the view when your head moves.",
+            {"graphics." + k: 0 for k in ("DOF", "motionBlur") if g[k]})
+    if g["maxFPS"] and g["maxFPS"] < view["hz"] and (display == "vr" or g["maxFPS"] < 60):
+        tip("warn", "Frame limit is too low", f"DCS stops at {g['maxFPS']} frames per second, but your {'headset' if display == 'vr' else 'screen'} shows {view['hz']}.",
+            {"graphics.maxFPS": min(300, 5 * -(-(view["hz"] + (30 if display == "vr" else 0)) // 5))})
+    if display == "vr" and g["enable"] is False:
+        tip("info", "VR is off in DCS", "You chose VR here, but DCS starts on the screen. Switch it on in DCS under Options, VR.")
     if (g["anisotropy"] or 0) < 3:
         tip("info", "Sharper runways for free", "Anisotropic filtering costs almost nothing.", {"graphics.anisotropy": 4})
     return out

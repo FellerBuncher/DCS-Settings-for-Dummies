@@ -13,13 +13,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-from . import advice, bindings, demo, options
+from . import advice, bindings, demo, options, view
 from .devices import Devices, FakeDevices, names_from_dcs
 from .lua import LuaError, dump, load_data
 from .modules import find_modules, load_profile, read, safe_unit, template_name
 from .store import APP, DEFAULT, Refused, Store, dcs_running, hardware
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 WEB = Path(__file__).parent / "web"
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml"}
@@ -167,12 +167,19 @@ class App:
                "saved": str(s.saved or ""), "saves": [str(p) for p in s.saves], "home": str(s.home),
                "running": not s.demo and dcs_running(), "settings": options.SETTINGS, "values": None, "options_error": None,
                "glossary": json.loads((options.DATA / "glossary.json").read_text("utf8")), "doctor": [], "recommend": {}}
+        size = None
         try:
-            out["values"] = options.values(options.load(s.saved))
-            out["doctor"] = options.doctor(out["values"], self.hw, s.profile["display"])
+            o = options.load(s.saved)
+            out["values"], size = options.values(o), options.dcs_size(o)
         except (Refused, LuaError) as e:
             out["options_error"] = str(e)
-        out["recommend"] = {f"{g}/{d}": options.recommend(self.hw, g, d) for g in options.GOALS for d in ("monitor", "vr")}
+        me, goal = view.describe(self.hw, s.profile, size), s.profile["goal"]
+        if out["values"]:
+            out["doctor"] = options.doctor(out["values"], self.hw, me)
+        out["view"] = {**me, **view.summary(me, goal), "tips": view.tips(me, goal)}
+        out["impact"] = view.impacts(options.SETTINGS, me, goal, self.hw)
+        out["recommend"] = options.recommend(self.hw, goal, me)
+        out["headsets"] = {k: {"w": h[0], "h": h[1], "rates": h[2]} for k, h in view.HEADSETS.items()}
         out["shots"] = sorted(p.name for p in (s.home / "screenshots").glob("*")) if (s.home / "screenshots").is_dir() else []
         return out
 
@@ -200,8 +207,17 @@ class App:
                           and not re.search(r'[\\/:*?"<>|]', a["device"])):
                 raise Refused(f"That axis is not valid: {role}")
         for k in ("goal", "display"):
-            if k in p and p[k] not in (options.GOALS if k == "goal" else ("monitor", "vr")):
+            if k in p and p[k] not in (options.GOALS if k == "goal" else ("monitor", "track", "vr")):
                 raise Refused("Unknown choice.")
+        for k in ("screen", "headset_own"):
+            v = p.get(k)
+            if v and not all(isinstance(v.get(x), int) and lo <= v[x] <= hi for x, lo, hi in
+                             (("w", 640, 16000), ("h", 480, 16000)) + ((("hz", 30, 540),) if k == "screen" else ())):
+                raise Refused("Fill in a normal width, height and refresh rate.")
+        if p.get("headset") and p["headset"] not in view.HEADSETS and p["headset"] != "Other":
+            raise Refused("Unknown headset.")
+        if "headset_hz" in p and not (isinstance(p["headset_hz"], int) and 0 <= p["headset_hz"] <= 240):
+            raise Refused("That refresh rate is not possible.")
         for name, m in (p.get("modules") or {}).items():
             if m.get("use") not in (None, "collective", "throttle", "both"):
                 raise Refused("Unknown lever choice.")
@@ -397,7 +413,7 @@ def main():
         tmp = tempfile.TemporaryDirectory(prefix="dcs-dummies-demo-")
         install, saved = demo.build(tmp.name)
         app = App(Store(Path(tmp.name) / "tool", saved, install, True), FakeDevices(),
-                  {"gpu": "NVIDIA GeForce RTX 4070 (demo)", "vram": 12, "ram": 32, "cpu": "Demo", "width": 2560, "height": 1440})
+                  {"gpu": "NVIDIA GeForce RTX 4070 (demo)", "vram": 12, "ram": 32, "cpu": "Demo", "width": 2560, "height": 1440, "hz": 144})
     else:
         store = Store(None, a.saved, a.install)
         app = App(store, Devices(lambda: names_from_dcs(store.saved)))

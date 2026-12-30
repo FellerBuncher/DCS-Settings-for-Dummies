@@ -88,7 +88,7 @@ def dcs_running():
 
 
 def hardware():
-    hw = {"gpu": "", "vram": 0, "ram": 0, "cpu": "", "width": 0, "height": 0}
+    hw = {"gpu": "", "vram": 0, "ram": 0, "cpu": "", "width": 0, "height": 0, "hz": 0}
     if sys.platform != "win32":
         return hw
     import winreg
@@ -120,13 +120,17 @@ def hardware():
     try:
         ctypes.windll.user32.SetProcessDPIAware()
         hw["width"], hw["height"] = (ctypes.windll.user32.GetSystemMetrics(i) for i in (0, 1))
+        dc = ctypes.windll.user32.GetDC(None)
+        hz = ctypes.windll.gdi32.GetDeviceCaps(dc, 116)       # VREFRESH; 0 and 1 mean "default"
+        ctypes.windll.user32.ReleaseDC(None, dc)
+        hw["hz"] = hz + 1 if hz in (59, 119, 143, 239) else hz if hz > 1 else 60
     except OSError:
         pass
     return hw
 
 
 DEFAULT = {"version": 1, "first_run_done": False, "levers": None, "axes": {}, "flip_throttle_heli": False,
-           "modules": {}, "known": [], "auto_new": True, "display": "monitor", "goal": "balanced", "install": "", "saved": ""}
+           "modules": {}, "known": [], "auto_new": True, "display": "monitor", "screen": None, "headset": "", "headset_hz": 0, "headset_own": None, "goal": "balanced", "install": "", "saved": ""}
 
 
 class Store:

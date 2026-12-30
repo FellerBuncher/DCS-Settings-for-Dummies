@@ -102,9 +102,21 @@
   "img": null
  },
  {
+  "term": "Head tracking",
+  "long": "TrackIR, opentrack",
+  "text": "A camera follows your head, usually with infrared light. Turn your head a little and the view turns a lot.",
+  "img": null
+ },
+ {
   "term": "HOTAS",
   "long": "Hands On Throttle And Stick",
   "text": "All important switches sit on the stick and throttle, so you never let go.",
+  "img": null
+ },
+ {
+  "term": "Hz",
+  "long": "Refresh rate",
+  "text": "How many times per second your screen or headset can show a new picture. More frames than that are wasted.",
   "img": null
  },
  {

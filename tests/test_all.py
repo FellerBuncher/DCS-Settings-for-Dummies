@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from dummies import advice, bindings, demo, options
+from dummies import advice, bindings, demo, options, view
 from dummies.app import App
 from dummies.devices import FakeDevices
 from dummies.lua import Lua, LuaError, dump, load_data
@@ -209,16 +209,58 @@ class OptionTests(Base):
         with self.assertRaises(Refused):
             self.app.store.write({Path(self.t.name) / "x.lua": "x"}, "no")
 
+    def views(self, hw):
+        yield view.describe(hw, {"display": "monitor", "screen": {"w": 1920, "h": 1080, "hz": 60}})
+        yield view.describe(hw, {"display": "track", "screen": {"w": 3840, "h": 2160, "hz": 144}})
+        for name in view.HEADSETS:
+            yield view.describe(hw, {"display": "vr", "headset": name})
+        yield view.describe(hw, {"display": "vr", "headset": "Other", "headset_own": {"w": 3000, "h": 3000}, "headset_hz": 100})
+
     def test_advice_is_always_valid(self):
-        for gpu, vram in (("Intel UHD", 0), ("Radeon RX 7900", 24), ("NVIDIA GeForce RTX 3060", 12), ("NVIDIA GeForce GTX 1060", 6), ("NVIDIA GeForce RTX 4090", 24)):
-            for goal in options.GOALS:
-                for disp in ("monitor", "vr"):
-                    hw = {"gpu": gpu, "vram": vram, "ram": 32, "width": 3840, "height": 2160}
-                    r = options.recommend(hw, goal, disp)
-                    for k, v in r.items():
-                        options.check(k, v)
+        for gpu, vram in (("Intel UHD", 0), ("AMD Radeon RX 7900 XTX", 24), ("NVIDIA GeForce RTX 3060", 12), ("NVIDIA GeForce GTX 1060", 6), ("NVIDIA GeForce RTX 5090", 32)):
+            hw = {"gpu": gpu, "vram": vram, "ram": 32}
+            for v in self.views(hw):
+                for goal in options.GOALS:
+                    r = options.recommend(hw, goal, v)
+                    for k, x in r.items():
+                        options.check(k, x)
                     vals = {s["key"]: r.get(s["key"]) for s in options.SETTINGS}
-                    self.assertEqual([d["title"] for d in options.doctor(vals, hw, disp) if d["level"] == "warn"], [], (gpu, goal, disp))
+                    self.assertEqual([d["title"] for d in options.doctor(vals, hw, v) if d["level"] == "warn"], [], (gpu, goal, v))
+                    self.assertTrue(view.tips(v, goal))
+                    self.assertEqual(set(view.impacts(options.SETTINGS, v, goal, hw)), set(options.BY_KEY))
+
+    def test_more_pixels_or_hz_never_costs_less(self):
+        hw = {"gpu": "NVIDIA GeForce RTX 4070", "vram": 12, "ram": 32}
+        words = view.WORDS
+
+        def cost(w, h, hz, goal="balanced"):
+            v = view.describe(hw, {"display": "monitor", "screen": {"w": w, "h": h, "hz": hz}})
+            i = view.impacts(options.SETTINGS, v, goal, hw)
+            return view.load(v, goal), sum(words.index(x) for r in i.values() for x in r if x in words)
+        a, b, c, d = cost(1920, 1080, 60), cost(2560, 1440, 60), cost(3840, 2160, 60), cost(3840, 2160, 144)
+        self.assertEqual(sorted([a, b, c, d]), [a, b, c, d])
+        self.assertLess(a[1], d[1])
+        lo = view.describe(hw, {"display": "vr", "headset": "Valve Index", "headset_hz": 90})
+        hi = view.describe(hw, {"display": "vr", "headset": "Pimax Crystal Super", "headset_hz": 90})
+        self.assertGreater(view.load(hi, "balanced"), 3 * view.load(lo, "balanced"))
+
+    def test_card_names(self):
+        f = lambda n: view.card_strength({"gpu": n, "vram": 8})
+        self.assertEqual(f("NVIDIA GeForce RTX 4070 Ti SUPER"), (62, True))
+        self.assertEqual(f("AMD Radeon(TM) RX 6800 XT"), (45, True))
+        self.assertLess(f("NVIDIA GeForce RTX 4070 Laptop GPU")[0], 47)
+        self.assertFalse(f("Something new")[1])
+
+    def test_display_choices(self):
+        self.app.api_profile({"display": "vr", "headset": "Pimax Crystal Light", "headset_hz": 72})
+        s = self.app.state()
+        self.assertEqual((s["view"]["w"], s["view"]["hz"], s["recommend"]["graphics.sync"]), (2880, 72, False))
+        self.app.api_profile({"display": "track", "screen": {"w": 3440, "h": 1440, "hz": 100}})
+        s = self.app.state()
+        self.assertEqual((s["view"]["w"], s["view"]["fps"], s["recommend"]["graphics.maxFPS"]), (3440, 75, 75))
+        for bad in ({"display": "tv"}, {"headset": "Toaster"}, {"screen": {"w": 1, "h": 1, "hz": 1}}):
+            with self.assertRaises(Refused):
+                self.app.api_profile(bad)
 
     def test_pictures_and_terms_exist(self):
         img = Path(options.__file__).parent / "web/img"

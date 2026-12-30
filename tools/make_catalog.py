@@ -3,6 +3,7 @@
 Values come from DCS's own options list. 'rec' has five steps:
 weakest PC, smooth, balanced, pretty, best looking. 'vr' caps the step in VR.
 Impact 0-3 is a rule of thumb for (GPU, CPU, video memory), not a measurement.
+view.py turns it into a cost for the user's own screen or headset.
 A minus means the setting gains speed.
 """
 import json
@@ -130,6 +131,8 @@ T = {
     "MFD": ["Multi-Function Display", "The screens in a modern cockpit.", "mfd_256", "mfd_1024"],
     "PD": ["Pixel Density", "Multiplies the resolution of a VR headset. 1.2 already means 44% more pixels.", None, None],
     "Quad views": ["Foveated rendering", "Sharp where you look, rough at the edges, so less work in VR.", None, None],
+    "Head tracking": ["TrackIR, opentrack", "A camera follows your head, usually with infrared light. Turn your head a little and the view turns a lot.", None, None],
+    "Hz": ["Refresh rate", "How many times per second your screen or headset can show a new picture. More frames than that are wasted.", None, None],
     "Reprojection": ["ASW, motion smoothing", "The headset invents every second frame. Smooth, but fast jets and propellers can wobble.", None, None],
     "HOTAS": ["Hands On Throttle And Stick", "All important switches sit on the stick and throttle, so you never let go.", None, None],
     "Collective": ["Helicopter lever, left hand", "Lifts the helicopter by turning all rotor blades at once. It is not a throttle: engine power usually follows by itself.", None, None],

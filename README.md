@@ -9,11 +9,14 @@ A small Windows tool that sets up graphics and controls for DCS World, and expla
 ## What it does
 
 **Graphics**
-- Explains each setting in plain words, with its typical cost for your graphics card, processor and video memory.
+- Explains each setting in plain words, with its likely cost for your graphics card, processor and video memory.
 - Shows pictures of the difference. Drag the slider to compare. You can put your own DCS screenshots there too.
-- Advises settings for your PC, for a screen or for VR.
+- Fits its advice to what you look at: a screen, a screen with head tracking (TrackIR, opentrack), or VR.
+- Works out the cost of each setting from your resolution and refresh rate, or from your headset. It knows 24 headsets, and you can type in another.
 - Spots wasteful combinations, such as DLSS together with MSAA.
 - Explains DLSS, DLAA, FSR, MSAA, SSAO, TDC and many more words.
+
+![Choosing a screen, head tracking or VR](docs/view.jpg)
 
 ![Comparing two settings](docs/compare.jpg)
 
@@ -59,7 +62,8 @@ It never changes the DCS program folder, and it refuses to save while DCS is run
 ## Good to know
 
 - The example pictures are our own drawings of each effect. They are not DCS screenshots.
-- "Low, medium, high" cost is a rule of thumb. Your own frame counter is the judge.
+- Costs are a rough model: pixels times frames per second, held against an estimate of your graphics card. Your own frame counter is the judge.
+- Headset numbers come from makers and reviews. If yours is wrong, choose "Another headset" and please open an issue. They live in `dummies/view.py`.
 - Button advice comes from general practice. Only commands that your aircraft really has are shown.
 - Some aircraft name their axes in an unusual way. The tool then tells you to check, or leaves the axis alone.
 

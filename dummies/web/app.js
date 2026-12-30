@@ -29,6 +29,7 @@ const run = fn => async (ev, ...more) => {
   const b = ev?.currentTarget; if (b && b.tagName === 'BUTTON') b.disabled = true;
   try { await fn(ev, ...more); } catch (e) { toast(e.message, true); } finally { if (b) b.disabled = false; }
 };
+async function saveView(p) { await save(p); S = await api('state'); }
 async function save(p) { S.profile = (await api('profile', p)).profile; }
 const label = d => d.replace(/\s*\{.*$/, '');
 const keyName = k => ({JOY_X: 'X', JOY_Y: 'Y', JOY_Z: 'Z', JOY_RX: 'X rotation', JOY_RY: 'Y rotation', JOY_RZ: 'Z rotation', JOY_SLIDER1: 'slider 1', JOY_SLIDER2: 'slider 2'}[k] || k.replace('JOY_BTN_POV', 'hat ').replace('JOY_BTN', 'button ').replace('_', ' '));
@@ -72,9 +73,9 @@ function term(name) {
 const shown = (s, v) => v == null ? 'not set' : s.options ? (s.options.find(o => o[0] === v) || [0, String(v)])[1] : String(+(+v).toFixed(2));
 const val = k => k in dirty ? dirty[k] : S.values[k];
 function setVal(k, v) { if (v === S.values[k]) delete dirty[k]; else dirty[k] = v; render(true); }
-const LEVEL = ['none', 'low', 'medium', 'high'];
+const COLOR = {none: 'i0', low: 'i1', gain: 'i0', 'big gain': 'i0', medium: 'i2', high: 'i3', 'very high': 'i3'};
 function impact(s) {
-  return h('div.imp', {}, [['Graphics card', 0], ['Processor', 1], ['Video memory', 2]].map(([n, i]) => h('span', {}, n + ': ', s.impact[i] < 0 ? h('b.i0', {}, s.impact[i] < -2 ? 'big gain' : 'gain') : h('b.i' + s.impact[i], {}, LEVEL[s.impact[i]]))));
+  return h('div.imp', {}, ['Graphics card', 'Processor', 'Video memory'].map((n, i) => { const w = S.impact[s.key][i]; return h('span', {}, n + ': ', h('b.' + COLOR[w], {}, w)); }));
 }
 function control(s) {
   const v = val(s.key);
@@ -86,21 +87,55 @@ function control(s) {
   return h('label', {}, h('input', {id: 'c-' + s.key, type: 'range', min: s.range[0], max: s.range[1], step: s.range[2], value: v ?? s.range[0], 'aria-label': s.name,
     oninput: e => out.textContent = shown(s, +e.target.value), onchange: e => setVal(s.key, +e.target.value)}), out);
 }
+const VIEWS = [['monitor', 'Screen', 'You look around with a hat or the mouse.'], ['track', 'Screen with head tracking', 'TrackIR, opentrack or another infrared tracker.'], ['vr', 'VR headset', 'Pick your headset below.']];
+const RES = [[1920, 1080, 'Full HD'], [2560, 1080, 'ultrawide'], [2560, 1440, 'QHD'], [3440, 1440, 'ultrawide'], [3840, 1600, 'ultrawide'], [3840, 2160, '4K'], [5120, 1440, 'super ultrawide'], [5120, 2160, '5K2K'], [5760, 1080, 'three screens'], [7680, 1440, 'three screens'], [7680, 2160, 'dual 4K']];
+const RATES = [60, 75, 100, 120, 144, 165, 180, 240, 360];
+function pick(title, opts, cur, fn) {
+  return h('label', {}, h('div.small.soft', {}, title), h('select', {id: 'p-' + title, onchange: run(async e => { await fn(opts[e.target.selectedIndex][0]); })}, opts.map(([v, t]) => h('option', {selected: String(v) === String(cur)}, t))));
+}
+function displayPicker() {
+  const p = S.profile, v = S.view, set = async x => { await saveView(x); render(true); };
+  const cards = h('div.choices', {}, VIEWS.map(([k, n, t]) => h('button.choice' + (p.display === k ? '.on' : ''), {'aria-pressed': p.display === k, onclick: run(() => set({display: k}))}, h('b', {}, n), t)));
+  if (p.display === 'vr') {
+    const names = [['', 'Choose your headset'], ...Object.keys(S.headsets).map(n => [n, n]), ['Other', 'Another headset']], other = p.headset === 'Other', own = p.headset_own || {w: 2160, h: 2160};
+    const num = (t, k) => h('label', {}, h('div.small.soft', {}, t), h('input', {type: 'text', id: 'own-' + k, size: 6, value: own[k], onchange: run(e => set({headset_own: {...own, [k]: Math.round(+e.target.value) || 0}}))}));
+    return h('div', {}, cards, h('div.row', {style: 'align-items:end;margin-bottom:12px'}, pick('Headset', names, p.headset, x => set({headset: x, headset_hz: 0})),
+      other && [num('Pixels wide, per eye', 'w'), num('Pixels high, per eye', 'h')],
+      p.headset && pick('Refresh rate', (v.rates.length ? v.rates : [60, 72, 75, 80, 90, 100, 120, 144]).map(x => [x, x + ' Hz']), v.hz, x => set({headset_hz: x})),
+      p.headset && h('span.small.soft', {}, `${v.w}×${v.h} per eye. Use the refresh rate that is set in your headset software.`)));
+  }
+  const res = RES.map(([w, hh, n]) => [`${w}x${hh}`, `${w}×${hh} (${n})`]), cur = `${v.w}x${v.h}`, rates = [...new Set([...RATES, v.hz])].sort((a, b) => a - b);
+  if (!res.some(r => r[0] === cur)) res.unshift([cur, `${v.w}×${v.h}`]);
+  const scr = x => set({screen: {w: v.w, h: v.h, hz: v.hz, ...x}});
+  return h('div', {}, cards, h('div.row', {style: 'align-items:end;margin-bottom:12px'}, pick('Resolution', res, cur, x => { const [w, hh] = x.split('x').map(Number); return scr({w, h: hh}); }), pick('Refresh rate', rates.map(x => [x, x + ' Hz']), v.hz, x => scr({hz: x})),
+    h('span.small.soft', {}, v.chosen ? 'Your choice.' : 'Read from this PC. Change it if you play on another screen.')));
+}
+function workload() {
+  const v = S.view, more = x => x > 1.04 ? `${x.toFixed(1)} times the work` : x < .96 ? `${Math.round((1 - x) * 100)}% less work` : 'about the same';
+  if (v.kind === 'vr' && !v.chosen) return h('div.card.tip', {}, 'Choose your headset, so that the costs below fit it.');
+  const what = v.kind === 'vr' ? `${v.name === 'Other' ? 'your headset' : v.name} at ${v.hz} Hz` : `${v.w}×${v.h} at ${v.hz} Hz`;
+  return h('div.card', {}, h('h3', {}, `What ${what} asks of your PC`),
+    h('p', {style: 'margin-top:6px'}, `Aim for ${v.fps} frames per second. That gives ${v.ms} ms for each frame, and ${v.load.toFixed(1)} times the work of 2560×1440 at 60 frames. The costs on this page are worked out for that.`, v.kind === 'vr' && v.fps < v.hz ? ' The headset fills in every second frame.' : ''),
+    v.alternatives.length > 0 && h('details', {}, h('summary', {}, 'Compare with another choice'), h('table', {}, v.alternatives.map(a => h('tr', {}, h('td', {}, a.name), h('td', {}, more(a.times)))))),
+    h('details', {}, h('summary', {}, h('b', {}, v.kind === 'vr' ? 'Tips for VR' : v.kind === 'track' ? 'Tips for head tracking' : 'Tips for playing on a screen')), h('ul', {}, v.tips.map(t => h('li', {}, t)))),
+    !v.card_known && h('p.small.soft', {style: 'margin-top:8px'}, 'We do not know your graphics card by name, so its strength is a guess from its memory.'));
+}
 const goalWords = {smooth: ['Smooth', 'Speed first. Best for VR, dogfights and busy servers.'], balanced: ['Balanced', 'The best place to start.'], pretty: ['Pretty', 'Looks first. For screenshots and quiet flights.']};
 function graphics() {
   if (!S.values) return [h('h1', {}, 'Graphics'), h('div.card.tip', {}, S.options_error)];
-  const p = S.profile, rec = S.recommend[`${p.goal}/${p.display}`], hw = S.hardware;
+  const p = S.profile, rec = S.recommend, hw = S.hardware;
   const off = S.settings.filter(s => s.key in rec && rec[s.key] !== val(s.key));
-  const heavy = [...S.settings].filter(s => s.impact[0] + s.impact[1] >= 5 || s.impact[0] === 3).slice(0, 8);
+  const cost = s => S.impact[s.key].slice(0, 2).reduce((n, w) => n + Math.max(0, ['none', 'low', 'medium', 'high', 'very high'].indexOf(w)), 0);
+  const heavy = [...S.settings].filter(s => s.group !== 'VR' && s.key !== 'graphics.DLSS_PerfQuality').sort((a, b) => cost(b) - cost(a)).slice(0, 8);
   const groups = [...new Set(S.settings.map(s => s.group))].filter(g => g !== 'VR' || p.display === 'vr');
   return [h('h1', {}, 'Graphics'),
-    h('p', {}, `Your PC: ${hw.gpu || 'unknown graphics card'}${hw.vram ? `, ${hw.vram} GB video memory` : ''}, ${hw.ram || '?'} GB memory, ${hw.width}×${hw.height}.`),
+    h('p', {}, `Your PC: ${hw.gpu || 'unknown graphics card'}${hw.vram ? `, ${hw.vram} GB video memory` : ''}, ${hw.ram || '?'} GB memory.`),
+    h('h2', {}, 'Your view'), displayPicker(), workload(),
     h('div.card', {}, h('h3', {}, 'What do you want?'),
-      h('div.choices', {}, Object.entries(goalWords).map(([k, [n, t]]) => h('button.choice' + (p.goal === k ? '.on' : ''), {'aria-pressed': p.goal === k, onclick: run(async () => { await save({goal: k}); render(true); })}, h('b', {}, n), t))),
-      h('div.row', {}, seg([['monitor', 'Screen'], ['vr', 'VR headset']], p.display, async v => { await save({display: v}); S.doctor = (await api('state')).doctor; render(true); }),
-        h('span.grow'), h('button.main', {disabled: !off.length, onclick: () => { for (const s of off) dirty[s.key] = rec[s.key]; for (const k in dirty) if (dirty[k] === S.values[k]) delete dirty[k]; render(true); }},
+      h('div.choices', {}, Object.entries(goalWords).map(([k, [n, t]]) => h('button.choice' + (p.goal === k ? '.on' : ''), {'aria-pressed': p.goal === k, onclick: run(async () => { await saveView({goal: k}); render(true); })}, h('b', {}, n), t))),
+      h('div.row', {}, h('span.grow'), h('button.main', {disabled: !off.length, onclick: () => { for (const s of off) dirty[s.key] = rec[s.key]; for (const k in dirty) if (dirty[k] === S.values[k]) delete dirty[k]; render(true); }},
           off.length ? `Use our advice (${off.length} changes)` : 'You already follow our advice')),
-      h('p.small.soft.gap', {}, 'The advice is a sensible start for a PC like yours, not a measurement. Nothing is saved until you press Save.')),
+      h('p.small.soft.gap', {}, 'The advice is a sensible start for this PC and this view, not a measurement. Nothing is saved until you press Save.')),
     S.doctor.length > 0 && h('section', {}, h('h2', {}, 'Worth fixing'), S.doctor.map(d => h('div.card.tip.' + d.level + '.row', {}, h('div.grow', {}, h('h3', {}, d.title), h('span', {}, d.text)),
       d.fix && (Object.entries(d.fix).every(([k, v]) => val(k) === v) ? h('span.i1', {}, 'Ready to save') : h('button', {onclick: () => { for (const k in d.fix) if (d.fix[k] !== S.values[k]) dirty[k] = d.fix[k]; render(true); }}, 'Fix it'))))),
     h('details.card', {}, h('summary', {}, h('b', {}, 'Need more speed? Turn these down first')), h('ol', {}, heavy.map(s => h('li', {}, h('b', {}, s.name), ': ', s.tip)))),
@@ -267,7 +302,7 @@ function backups() {
 }
 function setup() {
   const p = S.profile, folder = (k, title, cur, all, hint) => { const i = h('input', {type: 'text', value: cur, style: 'width:100%', 'aria-label': title, list: 0}); return h('div.card', {}, h('h3', {}, title), h('p.small.soft', {}, hint), h('div.row', {}, h('div.grow', {}, i), h('button', {onclick: run(async () => { S = await api('setup', {[k]: i.value.trim().replace(/^"|"$/g, '')}); mods = null; toast('Folder saved.'); render(true); })}, 'Use this')), all.length > 1 && h('p.small', {}, 'Also found: ' + all.filter(x => x !== cur).join(', '))); };
-  return [h('h1', {}, 'Setup'), h('h2', {}, 'Which levers do you have?'), leverQuestion(), h('h2', {}, 'New aircraft'),
+  return [h('h1', {}, 'Setup'), h('h2', {}, 'Which levers do you have?'), leverQuestion(), h('h2', {}, 'What do you look at?'), displayPicker(), h('h2', {}, 'New aircraft'),
     h('label.card.row', {}, h('input', {type: 'checkbox', checked: p.auto_new, onchange: run(e => save({auto_new: e.target.checked}))}), h('span.grow', {}, h('b', {}, 'Set up new aircraft by itself'), h('div.small.soft', {}, 'Runs when this tool starts. If you have both levers, it asks which one to use. It never touches aircraft you set up yourself.'))),
     h('h2', {}, 'Folders'), folder('install', 'DCS World', S.install, S.installs, 'The folder with Mods and Scripts in it.'), folder('saved', 'Your DCS settings', S.saved, S.saves, 'Usually Saved Games\\DCS.'),
     h('h2', {}, 'Move to another PC'), h('p', {}, 'Your choices are in one file: ', h('code', {}, S.home + '\\profile.json'), '. Copy it to the same place on the other PC. If joysticks get a new ID there, Controls offers to link them again.'),
@@ -278,8 +313,8 @@ function first() {
   const p = S.profile, next = () => { wizard++; render(); };
   if (wizard === 1) return step(1, 'Do you have a collective, a throttle, or both?', 'A throttle sets engine power in planes. A collective is the lever beside a helicopter seat. You can change this later under Setup.', leverQuestion(next));
   if (wizard === 2) return step(2, 'Which lever does what?', 'Press Set and move the lever. This becomes your default for every aircraft. Skip what you do not have.', h('div', {}, axesTable(), h('button.main', {onclick: next}, 'Next')), true);
-  return step(3, 'How do you play?', 'We use this for graphics advice.', h('div', {}, seg([['monitor', 'On a screen'], ['vr', 'In VR']], p.display, async v => { await save({display: v}); render(true); }),
-    h('div.choices', {}, Object.entries(goalWords).map(([k, [n, t]]) => h('button.choice' + (p.goal === k ? '.on' : ''), {'aria-pressed': p.goal === k, onclick: run(async () => { await save({goal: k}); render(true); })}, h('b', {}, n), t))),
+  return step(3, 'What do you look at?', 'Your resolution and refresh rate, or your headset, decide how hard your PC has to work.', h('div', {}, displayPicker(), h('h2', {}, 'What matters most?'),
+    h('div.choices', {}, Object.entries(goalWords).map(([k, [n, t]]) => h('button.choice' + (p.goal === k ? '.on' : ''), {'aria-pressed': p.goal === k, onclick: run(async () => { await saveView({goal: k}); render(true); })}, h('b', {}, n), t))),
     h('button.main', {onclick: run(async () => { await save({first_run_done: true}); wizard = 0; mods = null; S = await api('state'); go('home'); if (S.install) { await loadMods(); banner(); } })}, 'Done')), true);
 }
 
