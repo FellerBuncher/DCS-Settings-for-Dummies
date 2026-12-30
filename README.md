@@ -93,4 +93,4 @@ To release: raise `VERSION` in `dummies/app.py`, commit, and push a tag such as 
 
 The command numbers in `dummies/data/icommands.json` come from the LuaToolsPlugin project of [DCS-OpenSource](https://github.com/DCS-OpenSource).
 
-DCS World is a trademark of Eagle Dynamics. This is a fan project, with no link to Eagle Dynamics. [MIT licence](LICENSE).
+DCS World is a trademark of Eagle Dynamics. This is a fan project, with no link to Eagle Dynamics. Free to use, but not to change: see [LICENSE](LICENSE). Parts made by others keep their own licences.
